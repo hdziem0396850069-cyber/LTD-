@@ -1,0 +1,297 @@
+@model TOEIC.Toeic.Dto.StartAttemptOutput
+@{
+    Layout = "~/Views/Shared/Layout/_StudentMobileLayout.cshtml";
+    ViewBag.Title = Model.ExamTitle;
+    var questions = Model.Questions.OrderBy(x => x.QuestionNumber).ToList();
+    var passageMap = Model.Passages.ToDictionary(p => p.Id, p => p);
+}
+
+<!-- Figma Mobile Screens 4 & 5: Dark Navy Rounded Header with Lime Timer & Progress -->
+<div class="tl-mobile-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <div class="font-weight-bold" style="font-size:1.15rem;" id="headerQuestionTitle">Câu 1 / @questions.Count</div>
+            <div style="color: rgba(255,255,255,0.72); font-size:0.82rem;" id="headerPartSubtitle">@Model.ExamTitle</div>
+        </div>
+        <span class="tl-badge-lime-pill" style="font-size:0.95rem; padding: 0.35rem 0.85rem;">
+            <span id="timerDisplay">--:--</span>
+        </span>
+    </div>
+    <div class="tl-exam-progress-track">
+        <div class="tl-exam-progress-fill" id="examProgressBar"></div>
+    </div>
+</div>
+
+<div class="tl-mobile-body">
+    <!-- Low-time warning banner (< 5 min) -->
+    <div class="tl-warning-banner d-none" id="lowTimeBanner">
+        Sắp hết giờ, còn dưới 5 phút
+    </div>
+
+    <!-- Single-question View (Figma Screens 4 & 5) -->
+    <div id="questionView">
+        @for (var i = 0; i < questions.Count; i++)
+        {
+            var q = questions[i];
+            var hasPassage = q.PassageId.HasValue && passageMap.ContainsKey(q.PassageId.Value);
+            var passage = hasPassage ? passageMap[q.PassageId.Value] : null;
+            <div class="tl-question-slide @(i == 0 ? "" : "d-none")" data-index="@i" data-qid="@q.Id" data-part="Part @((int)q.PartNumber)" data-qnum="@q.QuestionNumber">
+                @if (passage != null)
+                {
+                    <div class="card p-3 mb-3">
+                        <div class="font-weight-bold mb-1" style="color:#14122B; font-size:0.95rem;">
+                            @(string.IsNullOrWhiteSpace(passage.Title) ? $"Đoạn văn (Part {(int)passage.PartNumber})" : passage.Title)
+                        </div>
+                        <div class="small text-dark" style="white-space: pre-line; line-height: 1.6; max-height: 220px; overflow-y: auto;">@passage.Content</div>
+                    </div>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(q.Content))
+                {
+                    <div class="card p-3 mb-3">
+                        <div class="font-weight-bold" style="color:#14122B; font-size:0.98rem; line-height:1.5;">
+                            @q.QuestionNumber. @q.Content
+                        </div>
+                    </div>
+                }
+
+                <div class="options-group mb-2">
+                    @foreach (var opt in new[] { ("A", q.OptionA), ("B", q.OptionB), ("C", q.OptionC), ("D", q.OptionD) })
+                    {
+                        if (!string.IsNullOrWhiteSpace(opt.Item2))
+                        {
+                            <label class="tl-answer-option" for="opt-@q.Id-@opt.Item1" id="lbl-@q.Id-@opt.Item1">
+                                <input type="radio" id="opt-@q.Id-@opt.Item1" name="q-@q.Id" value="@opt.Item1"
+                                       class="answer-radio d-none" data-qid="@q.Id" />
+                                <span class="tl-answer-letter">@opt.Item1</span>
+                                <span style="font-size:0.93rem;">@opt.Item2</span>
+                            </label>
+                        }
+                    }
+                </div>
+
+                <div class="d-flex justify-content-center align-items-center mt-3" style="gap: 12px;">
+                    <button type="button" class="btn btn-sm btn-tl-outline px-3" style="color:#4F46E5; border-color:#C7D2FE;" onclick="clearAnswer(@q.Id)">
+                        Bỏ chọn đáp án
+                    </button>
+                    <button type="button" class="btn btn-sm btn-tl-indigo px-3" onclick="saveCurrentAnswer(@q.Id)">
+                        <i class="fas fa-save mr-1"></i> Lưu đáp án
+                    </button>
+                </div>
+                <div class="text-center mt-2">
+                    <small class="text-success font-weight-bold d-none" id="saved-badge-@q.Id">
+                        <i class="fas fa-check-circle mr-1"></i> Đã lưu đáp án
+                    </small>
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- Figma Mobile Screen 6: Question Navigator ("Bảng câu hỏi") -->
+    <div id="paletteView" class="d-none">
+        <div class="card p-3 mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <strong style="color:#14122B;">Bảng câu hỏi</strong>
+                <span class="small text-muted">Đã làm <strong id="answeredCount">0</strong> &bull; Còn <strong id="remainingCount">@questions.Count</strong></span>
+            </div>
+            <div class="d-flex flex-wrap" style="gap: 8px;">
+                @for (var i = 0; i < questions.Count; i++)
+                {
+                    var q = questions[i];
+                    <button type="button" id="nav-@q.Id" class="tl-q-tile" onclick="goToQuestion(@i)">
+                        @q.QuestionNumber
+                    </button>
+                }
+            </div>
+        </div>
+        <button type="button" class="btn btn-tl-navy btn-block py-2 mb-2" onclick="confirmSubmit()">
+            Nộp bài
+        </button>
+        <button type="button" class="btn btn-tl-outline btn-block py-2" onclick="togglePalette(false)">
+            Quay lại làm bài
+        </button>
+    </div>
+</div>
+
+<!-- Figma Mobile Bottom Navigation Bar: ‹ Trước | Bảng câu | Sau › -->
+<div class="tl-mobile-bottom-nav" id="bottomNavBar">
+    <button type="button" class="btn btn-tl-outline flex-fill" id="btnPrev" onclick="prevQuestion()">&lsaquo; Trước</button>
+    <button type="button" class="btn flex-fill font-weight-bold" style="background:#EEF2FF; color:#4F46E5; border-radius:10px;" onclick="togglePalette(true)">Bảng câu</button>
+    <button type="button" class="btn btn-tl-indigo flex-fill" id="btnNext" onclick="nextQuestion()">Sau &rsaquo;</button>
+</div>
+
+@section scripts {
+<script>
+    var attemptId = @Model.AttemptId;
+    var totalQuestions = @questions.Count;
+    var totalSeconds = @Model.DurationMinutes * 60;
+    var remainingSeconds = totalSeconds;
+    var currentIndex = 0;
+    var answers = {};
+    var submitted = false;
+
+    function showSlide(index) {
+        if (index < 0 || index >= totalQuestions) return;
+        currentIndex = index;
+        $('.tl-question-slide').addClass('d-none');
+        var $slide = $('.tl-question-slide[data-index="' + index + '"]').removeClass('d-none');
+        $('#headerQuestionTitle').text('Câu ' + (index + 1) + ' / ' + totalQuestions);
+        $('#headerPartSubtitle').text($slide.data('part') + ' • Câu ' + $slide.data('qnum'));
+        $('#btnPrev').prop('disabled', index === 0);
+        $('#btnNext').text(index === totalQuestions - 1 ? 'Bảng câu ›' : 'Sau ›');
+        window.scrollTo(0, 0);
+    }
+
+    function prevQuestion() {
+        if (currentIndex > 0) showSlide(currentIndex - 1);
+    }
+
+    function nextQuestion() {
+        if (currentIndex < totalQuestions - 1) {
+            showSlide(currentIndex + 1);
+        } else {
+            togglePalette(true);
+        }
+    }
+
+    function goToQuestion(index) {
+        togglePalette(false);
+        showSlide(index);
+    }
+
+    function togglePalette(show) {
+        if (show) {
+            $('#questionView').addClass('d-none');
+            $('#paletteView').removeClass('d-none');
+            $('#bottomNavBar').addClass('d-none');
+            $('#headerQuestionTitle').text('Bảng câu hỏi');
+            var c = Object.keys(answers).length;
+            $('#headerPartSubtitle').text('Đã làm ' + c + ' • Còn ' + Math.max(0, totalQuestions - c));
+        } else {
+            $('#paletteView').addClass('d-none');
+            $('#questionView').removeClass('d-none');
+            $('#bottomNavBar').removeClass('d-none');
+            showSlide(currentIndex);
+        }
+    }
+
+    function updateTimer() {
+        if (submitted) return;
+        var m = Math.floor(remainingSeconds / 60);
+        var s = remainingSeconds % 60;
+        $('#timerDisplay').text((m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s);
+        if (remainingSeconds <= 300 && remainingSeconds > 0) {
+            $('#lowTimeBanner').removeClass('d-none');
+        }
+        if (remainingSeconds <= 0) {
+            submitExam();
+            return;
+        }
+        remainingSeconds--;
+    }
+    updateTimer();
+    var timerInterval = setInterval(updateTimer, 1000);
+    if (totalQuestions > 0) showSlide(0);
+
+    function updateAnsweredCount() {
+        var count = Object.keys(answers).length;
+        $('#answeredCount').text(count);
+        $('#remainingCount').text(Math.max(0, totalQuestions - count));
+        var pct = totalQuestions > 0 ? Math.round((count / totalQuestions) * 100) : 0;
+        $('#examProgressBar').css('width', pct + '%');
+    }
+
+    $('.answer-radio').on('change', function () {
+        var qid = $(this).data('qid');
+        var val = $(this).val();
+        answers[qid] = val;
+        $('.tl-question-slide[data-qid="' + qid + '"] .tl-answer-option').removeClass('selected');
+        $('#lbl-' + qid + '-' + val).addClass('selected');
+        $('#nav-' + qid).addClass('answered');
+        updateAnsweredCount();
+
+        $.ajax({
+            url: '@Url.Action("SaveAnswer", "Test")',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({ attemptId: attemptId, questionId: qid, selectedAnswer: val }),
+            success: function () {
+                $('#saved-badge-' + qid).removeClass('d-none');
+            }
+        });
+    });
+
+    function saveCurrentAnswer(qid) {
+        var val = answers[qid] || null;
+        if (!val) {
+            abp.notify.warn('Vui lòng chọn một đáp án (A, B, C hoặc D) trước khi lưu!');
+            return;
+        }
+        $.ajax({
+            url: '@Url.Action("SaveAnswer", "Test")',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({ attemptId: attemptId, questionId: qid, selectedAnswer: val }),
+            success: function () {
+                $('#saved-badge-' + qid).removeClass('d-none');
+                abp.notify.success('Đã lưu đáp án ' + val + '!');
+            },
+            error: function () {
+                abp.notify.error('Không thể lưu đáp án, vui lòng thử lại!');
+            }
+        });
+    }
+
+    function clearAnswer(qid) {
+        $('input[name="q-' + qid + '"]').prop('checked', false);
+        $('.tl-question-slide[data-qid="' + qid + '"] .tl-answer-option').removeClass('selected');
+        $('#saved-badge-' + qid).addClass('d-none');
+        delete answers[qid];
+        $('#nav-' + qid).removeClass('answered');
+        updateAnsweredCount();
+
+        $.ajax({
+            url: '@Url.Action("SaveAnswer", "Test")',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({ attemptId: attemptId, questionId: qid, selectedAnswer: null })
+        });
+    }
+
+    function confirmSubmit() {
+        abp.message.confirm('Bạn đã trả lời ' + Object.keys(answers).length + '/' + totalQuestions + ' câu. Xác nhận nộp bài?', 'Nộp bài thi', function (ok) {
+            if (ok) submitExam();
+        });
+    }
+
+    function submitExam() {
+        if (submitted) return;
+        submitted = true;
+        clearInterval(timerInterval);
+
+        var answerList = Object.keys(answers).map(function (qid) {
+            return { questionId: parseInt(qid), selectedAnswer: answers[qid] };
+        });
+
+        abp.ui.setBusy('body');
+        $.ajax({
+            url: '@Url.Action("Submit", "Test")',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({
+                attemptId: attemptId,
+                timeSpentSeconds: totalSeconds - remainingSeconds,
+                answers: answerList
+            }),
+            success: function () {
+                window.location.href = '@Url.Action("Result", "Test")?attemptId=' + attemptId;
+            },
+            error: function () {
+                submitted = false;
+                abp.ui.clearBusy('body');
+                abp.notify.error('Có lỗi khi nộp bài, vui lòng thử lại!');
+            }
+        });
+    }
+</script>
+}

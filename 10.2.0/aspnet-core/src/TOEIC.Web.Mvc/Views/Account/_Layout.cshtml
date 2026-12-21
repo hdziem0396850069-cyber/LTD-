@@ -1,0 +1,66 @@
+﻿@using Abp.Configuration.Startup
+@using Abp.Web.Security.AntiForgery
+@using TOEIC
+@using TOEIC.Web.Resources
+@inject IAbpAntiForgeryManager AbpAntiForgeryManager
+@inject IWebResourceManager WebResourceManager
+@inject ILanguageManager LanguageManager
+@inject IMultiTenancyConfig MultiTenancyConfig
+@{
+    Layout = null;
+    AbpAntiForgeryManager.SetCookie(Context);
+
+    var pageTitle = !string.IsNullOrWhiteSpace(ViewBag.Title) ? ViewBag.Title + " / " : "";
+    pageTitle += "TOEICLab";
+
+    var hideTenantChange = ViewBag.HideTenantChange != null && ViewBag.HideTenantChange == true;
+    var showTenantChange = MultiTenancyConfig.IsEnabled && !hideTenantChange;
+}
+<!DOCTYPE html>
+<html lang="@LanguageManager.CurrentLanguage.Name">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="x-ua-compatible" content="ie=edge">
+    <title>@pageTitle</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    @await Html.PartialAsync("_Styles.cshtml")
+    <link href="~/css/toeiclab.css" rel="stylesheet" asp-append-version="true" />
+    @RenderSection("styles", required: false)
+</head>
+<body class="tl-auth-body">
+    <div class="tl-auth-wrapper">
+        <!-- Left Dark Navy Hero Panel (Desktop) / Curved Top Header (Mobile) -->
+        <div class="tl-auth-left">
+            <div>
+                <a href="/" style="text-decoration:none;">
+                    <span class="tl-brand-wordmark" style="font-size:1.5rem;">TOEIC<span>Lab</span></span>
+                </a>
+            </div>
+            <div class="my-4 my-lg-0">
+                <h1 class="tl-auth-headline">
+                    Tạo đề thi từ file Word <span class="tl-underline-lime">trong vài bước</span>
+                </h1>
+                <p style="color: rgba(255,255,255,0.75); font-size: 1rem; max-width: 400px; line-height: 1.6;">
+                    Import, rà soát, mở ca thi và xem thống kê kết quả sinh viên tại một nơi duy nhất.
+                </p>
+            </div>
+            <div style="color: rgba(255,255,255,0.55); font-size: 0.85rem;">
+                Dành cho giảng viên &amp; sinh viên • &copy; @DateTime.Now.Year TOEICLab
+            </div>
+        </div>
+
+        <!-- Right Auth Card -->
+        <div class="tl-auth-right">
+            <div class="tl-auth-card">
+                @RenderBody()
+            </div>
+        </div>
+    </div>
+
+    @await Html.PartialAsync("_Scripts.cshtml")
+    @RenderSection("scripts", required: false)
+    @WebResourceManager.RenderScripts()
+</body>
+</html>

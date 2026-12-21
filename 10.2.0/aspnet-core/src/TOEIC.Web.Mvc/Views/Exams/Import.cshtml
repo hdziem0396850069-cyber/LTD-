@@ -1,0 +1,178 @@
+@using TOEIC.Web.Startup
+@{
+    ViewBag.Title = "Import đề thi từ Word";
+    ViewBag.CurrentPageName = PageNames.ExamImport;
+}
+
+<section class="content-header">
+    <div class="container-fluid">
+        <div class="d-flex justify-content-between align-items-center flex-wrap" style="gap:12px;">
+            <div>
+                <h1 class="m-0">Import đề từ Word</h1>
+                <div class="tl-subtitle">Tải lên file .docx để hệ thống tự động tách Part 5, 6, 7 và kiểm tra lỗi</div>
+            </div>
+            <a href="@Url.Action("Index", "Exams")" class="btn btn-tl-outline">
+                Quay lại danh sách
+            </a>
+        </div>
+    </div>
+</section>
+
+<section class="content">
+    <div class="container-fluid">
+        <div class="card mb-4">
+            <div class="card-body">
+                <!-- Figma Dashed Dropzone -->
+                <div class="tl-dropzone mb-4" onclick="document.getElementById('wordFile').click()">
+                    <i class="fas fa-file-word fa-2x mb-2" style="color:#4F46E5;"></i>
+                    <h5 class="font-weight-bold mb-1" style="color:#14122B;">Kéo thả file Word (.docx) vào đây</h5>
+                    <p class="text-muted small mb-3" id="wordFileLabel">Hỗ trợ định dạng TOEIC Reading (Part 5, 6, 7) có đáp án và giải thích</p>
+                    <input type="file" id="wordFile" accept=".docx" style="display:none;" />
+                    <button type="button" class="btn btn-tl-indigo btn-sm px-4" onclick="event.stopPropagation(); document.getElementById('wordFile').click();">
+                        Chọn file
+                    </button>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-5 form-group">
+                        <label class="small font-weight-bold">Tên đề thi <span class="text-danger">*</span></label>
+                        <input type="text" id="examTitle" class="form-control" placeholder="VD: TOEIC Reading - Test 2" style="border-radius:10px;" />
+                    </div>
+                    <div class="col-md-2 form-group">
+                        <label class="small font-weight-bold">Thời gian (phút)</label>
+                        <input type="number" id="examDuration" class="form-control" value="75" min="1" max="300" style="border-radius:10px;" />
+                    </div>
+                    <div class="col-md-5 form-group">
+                        <label class="small font-weight-bold">Mô tả ngắn</label>
+                        <input type="text" id="examDescription" class="form-control" placeholder="Part 5, 6, 7 — 100 câu" style="border-radius:10px;" />
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end mt-2" style="gap:10px;">
+                    <button type="button" id="btnPreview" class="btn btn-tl-outline">
+                        <i class="fas fa-eye mr-1"></i> Xem trước &amp; Kiểm tra lỗi
+                    </button>
+                    <button type="button" id="btnImport" class="btn btn-tl-indigo" disabled>
+                        <i class="fas fa-save mr-1"></i> Xác nhận Import vào CSDL
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title m-0">Kết quả phân tích &amp; Kiểm tra lỗi</h3>
+            </div>
+            <div class="card-body" id="previewContainer" style="max-height: 550px; overflow-y: auto;">
+                <div class="text-center text-muted py-4">
+                    <p class="mb-0">Chọn file <code>.docx</code> và bấm <strong>Xem trước &amp; Kiểm tra lỗi</strong> để rà soát trước khi lưu vào hệ thống.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section scripts {
+<script>
+    $('#wordFile').on('change', function () {
+        var fileName = $(this).val().split('\\').pop();
+        $('#wordFileLabel').text(fileName || 'Chọn file .docx...');
+        if (fileName && !$('#examTitle').val()) {
+            $('#examTitle').val(fileName.replace(/\.docx$/i, ''));
+        }
+        $('#btnImport').prop('disabled', !fileName);
+    });
+
+    $('#btnPreview').on('click', function () {
+        var file = $('#wordFile')[0].files[0];
+        if (!file) {
+            abp.notify.warn('Vui lòng chọn file .docx trước!');
+            return;
+        }
+        var formData = new FormData();
+        formData.append('file', file);
+
+        abp.ui.setBusy('#previewContainer');
+        $.ajax({
+            url: '@Url.Action("PreviewWord", "Exams")',
+            type: 'POST',
+            data: formData,
+            processData: false,
+            contentType: false,
+            success: function (res) {
+                var data = res.result || res;
+                var html = '<div class="row text-center mb-3">';
+                html += '<div class="col-3"><div class="callout callout-info py-2"><strong>' + data.totalQuestions + '</strong><br><small>Tổng câu</small></div></div>';
+                html += '<div class="col-3"><div class="callout callout-primary py-2"><strong>' + data.part5Count + '</strong><br><small>Part 5</small></div></div>';
+                html += '<div class="col-3"><div class="callout callout-warning py-2"><strong>' + data.part6Count + '</strong><br><small>Part 6</small></div></div>';
+                html += '<div class="col-3"><div class="callout callout-success py-2"><strong>' + data.part7Count + '</strong><br><small>Part 7</small></div></div>';
+                html += '</div>';
+
+                if (data.warnings && data.warnings.length > 0) {
+                    html += '<div class="alert alert-warning"><strong>Cảnh báo:</strong><ul class="mb-0">';
+                    data.warnings.forEach(function (w) { html += '<li>' + w + '</li>'; });
+                    html += '</ul></div>';
+                }
+
+                if (data.questions && data.questions.length > 0) {
+                    html += '<div class="list-group">';
+                    data.questions.slice(0, 30).forEach(function (q) {
+                        html += '<div class="list-group-item">';
+                        html += '<div class="d-flex justify-content-between"><strong>Câu ' + q.questionNumber + ' (Part ' + q.partNumber + ')</strong><span class="badge badge-success">Đáp án: ' + (q.correctAnswer || '?') + '</span></div>';
+                        if (q.content) html += '<p class="mb-1 mt-1">' + q.content + '</p>';
+                        html += '<small class="text-muted">A. ' + (q.optionA || '') + ' | B. ' + (q.optionB || '') + ' | C. ' + (q.optionC || '') + ' | D. ' + (q.optionD || '') + '</small>';
+                        html += '</div>';
+                    });
+                    if (data.questions.length > 30) {
+                        html += '<div class="list-group-item text-center text-muted">... và ' + (data.questions.length - 30) + ' câu hỏi khác ...</div>';
+                    }
+                    html += '</div>';
+                }
+
+                $('#previewContainer').html(html);
+                $('#btnImport').prop('disabled', false);
+            },
+            error: function (err) {
+                abp.notify.error('Không thể đọc file Word. Kiểm tra lại định dạng .docx!');
+            },
+            complete: function () {
+                abp.ui.clearBusy('#previewContainer');
+            }
+        });
+    });
+
+    $('#btnImport').on('click', function () {
+        var file = $('#wordFile')[0].files[0];
+        var title = $('#examTitle').val().trim();
+        if (!file || !title) {
+            abp.notify.warn('Vui lòng nhập tên đề thi và chọn file .docx!');
+            return;
+        }
+        var formData = new FormData();
+        formData.append('file', file);
+        formData.append('title', title);
+        formData.append('description', $('#examDescription').val());
+        formData.append('durationMinutes', $('#examDuration').val() || 75);
+
+        abp.ui.setBusy('body');
+        $.ajax({
+            url: '@Url.Action("ImportWord", "Exams")',
+            type: 'POST',
+            data: formData,
+            processData: false,
+            contentType: false,
+            success: function (res) {
+                var data = res.result || res;
+                abp.notify.success('Import thành công ' + data.totalQuestions + ' câu hỏi!');
+                window.location.href = '@Url.Action("Edit", "Exams")?id=' + data.examId;
+            },
+            error: function () {
+                abp.notify.error('Có lỗi xảy ra khi import đề thi!');
+            },
+            complete: function () {
+                abp.ui.clearBusy('body');
+            }
+        });
+    });
+</script>
+}

@@ -1,0 +1,97 @@
+@using Abp.Web.Security.AntiForgery
+@using TOEIC.Web.Resources
+@inject IAbpAntiForgeryManager AbpAntiForgeryManager
+@inject IWebResourceManager WebResourceManager
+@{
+    AbpAntiForgeryManager.SetCookie(Context);
+    var pageTitle = !string.IsNullOrWhiteSpace(ViewBag.Title) ? ViewBag.Title + " / TOEICLab" : "TOEICLab — Sinh viên";
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <meta http-equiv="x-ua-compatible" content="ie=edge">
+    <title>@pageTitle</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    @await Html.PartialAsync("_Styles.cshtml")
+    @RenderSection("styles", required: false)
+
+    <style>
+        body.tl-mobile-shell-body {
+            background: #E8EAF2 !important;
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+        }
+        .tl-mobile-frame {
+            width: 100%;
+            max-width: 440px;
+            min-height: 100vh;
+            background: #F5F6FA;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 20px 50px rgba(20, 18, 43, 0.14);
+        }
+        @@media (min-width: 520px) {
+            body.tl-mobile-shell-body {
+                padding: 18px 0;
+            }
+            .tl-mobile-frame {
+                height: calc(100vh - 36px);
+                max-height: 860px;
+                min-height: 600px;
+                border-radius: 28px;
+                overflow-y: auto;
+                overflow-x: hidden;
+                scroll-behavior: smooth;
+            }
+        }
+        .tl-mobile-header {
+            background: #14122B;
+            color: #FFFFFF;
+            padding: 1.25rem 1.25rem 1.35rem;
+            border-radius: 0 0 22px 22px;
+        }
+        .tl-mobile-body {
+            flex: 1;
+            padding: 1.1rem 1rem 5.5rem;
+        }
+        .tl-mobile-bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            max-width: 440px;
+            background: #FFFFFF;
+            border-top: 1px solid #ECEEF5;
+            padding: 0.7rem 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            z-index: 40;
+        }
+        @@media (min-width: 520px) {
+            .tl-mobile-bottom-nav {
+                bottom: 18px;
+                border-radius: 0 0 28px 28px;
+            }
+        }
+    </style>
+</head>
+<body class="tl-mobile-shell-body">
+    <div class="tl-mobile-frame">
+        @RenderBody()
+    </div>
+
+    @await Html.PartialAsync("_Scripts.cshtml")
+    @RenderSection("scripts", required: false)
+    @WebResourceManager.RenderScripts()
+</body>
+</html>

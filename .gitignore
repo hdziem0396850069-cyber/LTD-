@@ -1,0 +1,23 @@
+# .NET / Visual Studio
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.cache
+*.dll
+*.exe
+*.pdb
+
+# Node / npm
+node_modules/
+npm-debug.log*
+yarn-error.log*
+
+# Logs
+**/App_Data/Logs/
+*.log
+
+# OS
+.DS_Store
+Thumbs.db

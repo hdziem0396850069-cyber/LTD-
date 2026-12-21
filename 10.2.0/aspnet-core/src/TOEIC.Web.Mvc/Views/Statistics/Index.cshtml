@@ -1,0 +1,91 @@
+@using TOEIC.Web.Startup
+@model TOEIC.Toeic.Statistics.AdminStatisticsDto
+@{
+    ViewBag.Title = "Thống kê";
+    ViewBag.CurrentPageName = PageNames.Statistics;
+    var exams = ViewBag.Exams as IReadOnlyList<TOEIC.Toeic.Dto.ExamDto>;
+    int? selectedExamId = ViewBag.SelectedExamId;
+    var maxWrongRate = (Model.TopWrongQuestions != null && Model.TopWrongQuestions.Any())
+        ? Model.TopWrongQuestions.Max(x => x.WrongRatePercent)
+        : 0;
+}
+
+<section class="content-header">
+    <div class="container-fluid">
+        <div class="d-flex justify-content-between align-items-center flex-wrap" style="gap:12px;">
+            <div>
+                <h1 class="m-0">Thống kê</h1>
+                <div class="tl-subtitle">@Model.TotalAttempts lượt làm bài • @Model.PublishedExams / @Model.TotalExams đề đang mở</div>
+            </div>
+            <form method="get" class="form-inline">
+                <select name="examId" class="form-control" style="border-radius:10px; min-width:240px;" onchange="this.form.submit()">
+                    <option value="">-- Tất cả đề thi --</option>
+                    @if (exams != null)
+                    {
+                        foreach (var e in exams)
+                        {
+                            <option value="@e.Id" selected="@(selectedExamId == e.Id)">@e.Title</option>
+                        }
+                    }
+                </select>
+            </form>
+        </div>
+    </div>
+</section>
+
+<section class="content">
+    <div class="container-fluid">
+        <!-- 3 Figma KPI Cards -->
+        <div class="row mb-4">
+            <div class="col-md-4 mb-3 mb-md-0">
+                <div class="tl-kpi-card">
+                    <div class="tl-kpi-label">Lượt làm bài</div>
+                    <div class="tl-kpi-value">@Model.TotalAttempts</div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-3 mb-md-0">
+                <div class="tl-kpi-card">
+                    <div class="tl-kpi-label">Điểm trung bình</div>
+                    <div class="tl-kpi-value">@Model.AverageScore.ToString("0.0")</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="tl-kpi-card tl-kpi-navy">
+                    <div class="tl-kpi-label">Tỉ lệ sai cao nhất</div>
+                    <div class="tl-kpi-value">@maxWrongRate.ToString("0")%</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Figma Top 10 Wrong Questions Horizontal Bar Chart -->
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title m-0">Top 10 câu sinh viên làm sai nhiều nhất</h3>
+            </div>
+            <div class="card-body">
+                @if (Model.TopWrongQuestions == null || !Model.TopWrongQuestions.Any())
+                {
+                    <div class="text-center text-muted py-5">
+                        Chưa có dữ liệu làm bài nào. Khi sinh viên nộp bài, biểu đồ phân tích câu sai sẽ hiển thị tại đây.
+                    </div>
+                }
+                else
+                {
+                    var idx = 0;
+                    foreach (var q in Model.TopWrongQuestions.Take(10))
+                    {
+                        var isTop3 = idx < 3;
+                        idx++;
+                        <div class="tl-bar-row" title="@q.ExamTitle — @q.Content">
+                            <div class="tl-bar-label">Câu @q.QuestionNumber</div>
+                            <div class="tl-bar-track">
+                                <div class="tl-bar-fill @(isTop3 ? "is-top" : "")" style="width: @q.WrongRatePercent.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%;"></div>
+                            </div>
+                            <div class="tl-bar-pct">@q.WrongRatePercent.ToString("0")%</div>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</section>

@@ -1,0 +1,284 @@
+@using TOEIC.AppEntities
+@using TOEIC.Web.Startup
+@model TOEIC.Toeic.Dto.ExamDetailDto
+@{
+    ViewBag.Title = "Chỉnh sửa đề thi: " + Model.Title;
+    ViewBag.CurrentPageName = PageNames.Exams;
+}
+
+<section class="content-header">
+    <div class="container-fluid">
+        <div class="row mb-2 align-items-center">
+            <div class="col-sm-7">
+                <h1><i class="fas fa-edit mr-2 text-primary"></i>Chỉnh sửa đề thi #@Model.Id</h1>
+            </div>
+            <div class="col-sm-5 text-right">
+                @if (Model.Status != ExamStatus.Published)
+                {
+                    <button type="button" class="btn btn-success" onclick="togglePublish(true)">
+                        <i class="fas fa-upload mr-1"></i> Xuất bản đề thi
+                    </button>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-warning" onclick="togglePublish(false)">
+                        <i class="fas fa-eye-slash mr-1"></i> Chuyển về Nháp
+                    </button>
+                }
+                <a href="@Url.Action("Index", "Exams")" class="btn btn-default ml-1">
+                    Danh sách
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="content">
+    <div class="container-fluid">
+        <!-- Exam Metadata -->
+        <div class="card card-primary card-outline">
+            <div class="card-header">
+                <h3 class="card-title"><i class="fas fa-info-circle mr-1"></i> Thông tin chung</h3>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-5 form-group">
+                        <label>Tên đề thi</label>
+                        <input type="text" id="examTitle" class="form-control" value="@Model.Title" />
+                    </div>
+                    <div class="col-md-2 form-group">
+                        <label>Thời gian (phút)</label>
+                        <input type="number" id="examDuration" class="form-control" value="@Model.DurationMinutes" />
+                    </div>
+                    <div class="col-md-3 form-group">
+                        <label>Mô tả</label>
+                        <input type="text" id="examDescription" class="form-control" value="@Model.Description" />
+                    </div>
+                    <div class="col-md-2 form-group d-flex align-items-end">
+                        <button type="button" class="btn btn-primary btn-block" onclick="saveExamInfo()">
+                            <i class="fas fa-save mr-1"></i> Lưu thông tin
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Questions List -->
+        <div class="card card-info card-outline">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h3 class="card-title">
+                    <i class="fas fa-question-circle mr-1"></i> Danh sách câu hỏi (@Model.Questions.Count câu)
+                </h3>
+                <button type="button" class="btn btn-sm btn-success" onclick="openQuestionModal(null)">
+                    <i class="fas fa-plus mr-1"></i> Thêm câu hỏi mới
+                </button>
+            </div>
+            <div class="card-body">
+                @foreach (var q in Model.Questions.OrderBy(x => x.QuestionNumber))
+                {
+                    <div class="card mb-3" id="q-card-@q.Id">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <div>
+                                    <span class="badge" style="background:#EEF2FF; color:#4F46E5; font-weight:700;">Part @((int)q.PartNumber)</span>
+                                    <strong class="ml-1" style="color:#14122B;">Câu @q.QuestionNumber</strong>
+                                </div>
+                                <div>
+                                    <button type="button" class="btn btn-sm btn-tl-outline"
+                                            onclick='openQuestionModal(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(q)))'>
+                                        <i class="fas fa-edit mr-1"></i> Sửa
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-link text-danger ml-1" onclick="deleteQuestion(@q.Id)">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <p class="mb-3 font-weight-bold" style="color:#14122B;">@q.Content</p>
+                            @foreach (var opt in new[] { ("A", q.OptionA), ("B", q.OptionB), ("C", q.OptionC), ("D", q.OptionD) })
+                            {
+                                if (!string.IsNullOrWhiteSpace(opt.Item2))
+                                {
+                                    var isCorrect = q.CorrectAnswer == opt.Item1;
+                                    <div class="tl-option-row @(isCorrect ? "is-correct" : "")">
+                                        <div><strong>@opt.Item1.</strong> @opt.Item2</div>
+                                        @if (isCorrect)
+                                        {
+                                            <span class="tl-badge-lime-pill">Đáp án đúng</span>
+                                        }
+                                    </div>
+                                }
+                            }
+                            @if (!string.IsNullOrWhiteSpace(q.Explanation))
+                            {
+                                <div class="mt-2 small text-muted"><strong>Giải thích:</strong> @q.Explanation</div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Modal Edit/Add Question -->
+<div class="modal fade" id="questionModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header" style="background:#4F46E5; border-radius: 14px 14px 0 0;">
+                <h5 class="modal-title text-white font-weight-bold" id="qModalTitle">Chỉnh sửa câu hỏi</h5>
+                <button type="button" class="close text-white" data-dismiss="modal" data-bs-dismiss="modal" onclick="$('#questionModal').modal('hide')" aria-label="Đóng" style="opacity:0.9;">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="qId" value="0" />
+                <input type="hidden" id="qPassageId" value="" />
+                <div class="row">
+                    <div class="col-md-4 form-group">
+                        <label>Số câu</label>
+                        <input type="number" id="qNumber" class="form-control" />
+                    </div>
+                    <div class="col-md-4 form-group">
+                        <label>Part</label>
+                        <select id="qPart" class="form-control">
+                            <option value="5">Part 5</option>
+                            <option value="6">Part 6</option>
+                            <option value="7">Part 7</option>
+                            <option value="1">Part 1</option>
+                            <option value="2">Part 2</option>
+                            <option value="3">Part 3</option>
+                            <option value="4">Part 4</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4 form-group">
+                        <label>Đáp án đúng</label>
+                        <select id="qCorrect" class="form-control">
+                            <option value="A">A</option>
+                            <option value="B">B</option>
+                            <option value="C">C</option>
+                            <option value="D">D</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Nội dung câu hỏi</label>
+                    <textarea id="qContent" class="form-control" rows="2"></textarea>
+                </div>
+                <div class="row">
+                    <div class="col-md-6 form-group"><label>Đáp án A</label><input type="text" id="qOptA" class="form-control" /></div>
+                    <div class="col-md-6 form-group"><label>Đáp án B</label><input type="text" id="qOptB" class="form-control" /></div>
+                    <div class="col-md-6 form-group"><label>Đáp án C</label><input type="text" id="qOptC" class="form-control" /></div>
+                    <div class="col-md-6 form-group"><label>Đáp án D</label><input type="text" id="qOptD" class="form-control" /></div>
+                </div>
+                <div class="form-group">
+                    <label>Giải thích đáp án</label>
+                    <textarea id="qExplanation" class="form-control" rows="2"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-tl-outline" data-dismiss="modal" data-bs-dismiss="modal" onclick="$('#questionModal').modal('hide')">Đóng</button>
+                <button type="button" class="btn btn-tl-indigo" onclick="saveQuestion()">Lưu câu hỏi</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section scripts {
+<script>
+    var examId = @Model.Id;
+    var examStatus = @((int)Model.Status);
+    var examType = @((int)Model.ExamType);
+    var totalQuestions = @Model.TotalQuestions;
+
+    function saveExamInfo() {
+        var payload = {
+            id: examId,
+            title: $('#examTitle').val(),
+            description: $('#examDescription').val(),
+            durationMinutes: parseInt($('#examDuration').val()) || 75,
+            totalQuestions: totalQuestions,
+            examType: examType,
+            status: examStatus
+        };
+        $.ajax({
+            url: '@Url.Action("UpdateExam", "Exams")',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(payload),
+            success: function () { abp.notify.success('Đã lưu thông tin đề thi!'); }
+        });
+    }
+
+    function togglePublish(publish) {
+        var url = publish ? '@Url.Action("Publish", "Exams")' : '@Url.Action("Unpublish", "Exams")';
+        $.post(url + '?id=' + examId, function () {
+            abp.notify.success(publish ? 'Đã xuất bản!' : 'Đã chuyển về nháp!');
+            location.reload();
+        });
+    }
+
+    function openQuestionModal(q) {
+        if (q) {
+            $('#qModalTitle').text('Chỉnh sửa Câu ' + q.QuestionNumber);
+            $('#qId').val(q.Id);
+            $('#qPassageId').val(q.PassageId || '');
+            $('#qNumber').val(q.QuestionNumber);
+            $('#qPart').val(q.PartNumber);
+            $('#qCorrect').val(q.CorrectAnswer);
+            $('#qContent').val(q.Content);
+            $('#qOptA').val(q.OptionA);
+            $('#qOptB').val(q.OptionB);
+            $('#qOptC').val(q.OptionC);
+            $('#qOptD').val(q.OptionD);
+            $('#qExplanation').val(q.Explanation);
+        } else {
+            $('#qModalTitle').text('Thêm câu hỏi mới');
+            $('#qId').val(0);
+            $('#qPassageId').val('');
+            $('#qNumber').val(@(Model.Questions.Count + 1));
+            $('#qPart').val(5);
+            $('#qCorrect').val('A');
+            $('#qContent, #qOptA, #qOptB, #qOptC, #qOptD, #qExplanation').val('');
+        }
+        $('#questionModal').modal('show');
+    }
+
+    function saveQuestion() {
+        var payload = {
+            id: parseInt($('#qId').val()) || 0,
+            examId: examId,
+            passageId: $('#qPassageId').val() ? parseInt($('#qPassageId').val()) : null,
+            partNumber: parseInt($('#qPart').val()),
+            questionNumber: parseInt($('#qNumber').val()),
+            content: $('#qContent').val(),
+            optionA: $('#qOptA').val(),
+            optionB: $('#qOptB').val(),
+            optionC: $('#qOptC').val(),
+            optionD: $('#qOptD').val(),
+            correctAnswer: $('#qCorrect').val(),
+            explanation: $('#qExplanation').val()
+        };
+        $.ajax({
+            url: '@Url.Action("SaveQuestion", "Exams")',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(payload),
+            success: function () {
+                abp.notify.success('Đã lưu câu hỏi!');
+                location.reload();
+            }
+        });
+    }
+
+    function deleteQuestion(id) {
+        abp.message.confirm('Xóa câu hỏi này?', 'Xác nhận', function (ok) {
+            if (ok) {
+                $.post('@Url.Action("DeleteQuestion", "Exams")?id=' + id, function () {
+                    abp.notify.success('Đã xóa câu hỏi!');
+                    $('#q-card-' + id).remove();
+                });
+            }
+        });
+    }
+</script>
+}

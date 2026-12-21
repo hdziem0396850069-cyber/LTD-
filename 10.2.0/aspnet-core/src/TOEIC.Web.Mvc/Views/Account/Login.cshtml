@@ -1,0 +1,51 @@
+﻿@using Abp.Authorization.Users
+@model TOEIC.Web.Models.Account.LoginFormViewModel
+@{
+    ViewBag.Title = "Đăng nhập";
+}
+@section scripts
+{
+    <environment names="Development">
+        <script src="~/view-resources/Views/Account/Login.js" asp-append-version="true"></script>
+    </environment>
+    <environment names="Staging,Production">
+        <script src="~/view-resources/Views/Account/Login.min.js" asp-append-version="true"></script>
+    </environment>
+}
+
+<h3 style="font-weight: 800; color: #14122B; margin-bottom: 4px;">Đăng nhập</h3>
+<p class="text-muted small mb-4">Chào mừng thầy cô và sinh viên quay lại TOEICLab</p>
+
+<form id="LoginForm" asp-action="Login" method="post">
+    <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+    <input type="hidden" name="returnUrlHash" />
+
+    <div class="form-group mb-3">
+        <label class="small font-weight-bold text-dark">Tên đăng nhập / MSSV / Email</label>
+        <input type="text" name="usernameOrEmailAddress" class="form-control" placeholder="Nhập tài khoản hoặc email (VD: admin)" required autofocus maxlength="@AbpUserBase.MaxEmailAddressLength">
+    </div>
+
+    <div class="form-group mb-3">
+        <label class="small font-weight-bold text-dark">Mật khẩu</label>
+        <input type="password" class="form-control" name="Password" autocomplete="password" placeholder="Nhập mật khẩu" required maxlength="@AbpUserBase.MaxPlainPasswordLength">
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="custom-control custom-checkbox">
+            <input type="checkbox" class="custom-control-input" id="RememberMe" name="RememberMe" value="true">
+            <label class="custom-control-label small text-muted" for="RememberMe">Ghi nhớ đăng nhập</label>
+        </div>
+    </div>
+
+    <button type="submit" id="LoginButton" class="btn btn-tl-indigo btn-block py-2 mb-3">
+        Đăng nhập
+    </button>
+</form>
+
+@if (Model.IsSelfRegistrationAllowed)
+{
+    <div class="text-center small text-muted mt-3">
+        Chưa có tài khoản?
+        <a asp-action="Register" style="color: #4F46E5; font-weight: 700;">Đăng ký ngay</a>
+    </div>
+}

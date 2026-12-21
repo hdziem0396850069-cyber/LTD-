@@ -1,0 +1,15 @@
+﻿@using TOEIC.Web.Views.Shared.Components.SideBarUserArea
+@model SideBarUserAreaViewModel
+@{
+    var rawName = Model.LoginInformations?.User?.UserName ?? "Admin";
+    var displayName = rawName.Equals("admin", System.StringComparison.OrdinalIgnoreCase) ? "Admin" : rawName;
+}
+
+<div class="user-panel mt-3 pb-3 mb-3 d-flex align-items-center">
+    <div class="image">
+        <img src="~/img/avatar.png" class="img-circle elevation-2" alt="User Image">
+    </div>
+    <div class="info">
+        <a class="d-block" href="javascript:void(0);">@displayName</a>
+    </div>
+</div>

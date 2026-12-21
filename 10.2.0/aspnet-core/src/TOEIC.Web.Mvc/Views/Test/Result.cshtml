@@ -1,0 +1,127 @@
+@model TOEIC.Toeic.Dto.AttemptResultDto
+@{
+    Layout = "~/Views/Shared/Layout/_StudentMobileLayout.cshtml";
+    ViewBag.Title = "Kết quả: " + Model.ExamTitle;
+    var minutes = Model.TimeSpentSeconds / 60;
+    var seconds = Model.TimeSpentSeconds % 60;
+}
+
+<div class="tl-mobile-header">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="tl-brand-wordmark" style="font-size:1.1rem;">TOEIC<span>Lab</span></span>
+        <a href="@Url.Action("Index", "Test")" class="btn btn-sm" style="background:rgba(255,255,255,0.12); color:#fff; border-radius:8px; font-size:0.78rem;">
+            Chọn đề khác
+        </a>
+    </div>
+    <h4 class="font-weight-bold m-0">Kết quả bài thi</h4>
+    <div style="color: rgba(255,255,255,0.75); font-size:0.84rem;">@Model.ExamTitle</div>
+</div>
+
+<div class="tl-mobile-body" style="padding-bottom: 2rem;">
+        <!-- Score Summary (2x2 Mobile Grid) -->
+        <div class="row mb-2" style="margin-left:-6px; margin-right:-6px;">
+            <div class="col-6 mb-3" style="padding-left:6px; padding-right:6px;">
+                <div class="tl-kpi-card tl-kpi-indigo" style="padding:1rem 1.05rem;">
+                    <div class="tl-kpi-label" style="font-size:0.78rem; margin-bottom:4px;">Tổng điểm TOEIC</div>
+                    <div class="tl-kpi-value" style="font-size:1.65rem;">@Model.TotalScore</div>
+                </div>
+            </div>
+            <div class="col-6 mb-3" style="padding-left:6px; padding-right:6px;">
+                <div class="tl-kpi-card" style="padding:1rem 1.05rem;">
+                    <div class="tl-kpi-label" style="font-size:0.78rem; margin-bottom:4px;">Số câu đúng</div>
+                    <div class="tl-kpi-value" style="font-size:1.65rem;">@Model.TotalCorrectCount/@Model.TotalQuestions</div>
+                </div>
+            </div>
+            <div class="col-6 mb-3" style="padding-left:6px; padding-right:6px;">
+                <div class="tl-kpi-card tl-kpi-navy" style="padding:1rem 1.05rem;">
+                    <div class="tl-kpi-label" style="font-size:0.78rem; margin-bottom:4px;">Listening / Reading</div>
+                    <div class="tl-kpi-value" style="font-size:1.15rem; white-space:nowrap;">L: @Model.ListeningScore &bull; R: @Model.ReadingScore</div>
+                </div>
+            </div>
+            <div class="col-6 mb-3" style="padding-left:6px; padding-right:6px;">
+                <div class="tl-kpi-card" style="padding:1rem 1.05rem;">
+                    <div class="tl-kpi-label" style="font-size:0.78rem; margin-bottom:4px;">Thời gian làm bài</div>
+                    <div class="tl-kpi-value" style="font-size:1.65rem;">@minutes:@seconds.ToString("00")</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Part Accuracy (Full-width stacked rows for Mobile) -->
+        @if (Model.PartAccuracies != null && Model.PartAccuracies.Any())
+        {
+            <div class="card mb-3">
+                <div class="card-header py-3">
+                    <h3 class="card-title m-0" style="font-size:0.95rem;"><i class="fas fa-chart-pie mr-2" style="color:#4F46E5;"></i>Độ chính xác theo từng Part</h3>
+                </div>
+                <div class="card-body py-3">
+                    @foreach (var p in Model.PartAccuracies)
+                    {
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-1" style="font-size:0.86rem;">
+                                <strong style="color:#14122B;">Part @((int)p.PartNumber)</strong>
+                                <span class="text-muted font-weight-bold">@p.CorrectCount / @p.TotalQuestions (@p.AccuracyPercent.ToString("0.0")%)</span>
+                            </div>
+                            <div class="progress" style="height: 8px; border-radius: 999px; background:#EFF2F8;">
+                                <div class="progress-bar" style="width: @p.AccuracyPercent.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%; border-radius:999px; background:#4F46E5;"></div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+
+        <!-- Detailed Answer Review -->
+        <div class="card card-outline card-primary">
+            <div class="card-header">
+                <h3 class="card-title"><i class="fas fa-clipboard-check mr-1"></i> Chi tiết đáp án &amp; Giải thích</h3>
+            </div>
+            <div class="card-body">
+                @foreach (var r in Model.AnswerReviews.OrderBy(x => x.QuestionNumber))
+                {
+                    <div class="border rounded p-3 mb-3 @(r.IsCorrect ? "border-success" : "border-danger")">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <div>
+                                <span class="badge badge-secondary mr-1">Part @((int)r.PartNumber)</span>
+                                <strong>Câu @r.QuestionNumber</strong>
+                            </div>
+                            <div>
+                                @if (r.IsCorrect)
+                                {
+                                    <span class="badge badge-success"><i class="fas fa-check mr-1"></i> Đúng (@r.SelectedAnswer)</span>
+                                }
+                                else
+                                {
+                                    <span class="badge badge-danger"><i class="fas fa-times mr-1"></i> Bạn chọn: @(string.IsNullOrEmpty(r.SelectedAnswer) ? "Bỏ trống" : r.SelectedAnswer)</span>
+                                    <span class="badge badge-success ml-1">Đáp án đúng: @r.CorrectAnswer</span>
+                                }
+                            </div>
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(r.Content))
+                        {
+                            <p class="mb-2">@r.Content</p>
+                        }
+                        <div class="row small">
+                            <div class="col-md-6 @(r.CorrectAnswer == "A" ? "text-success font-weight-bold" : (r.SelectedAnswer == "A" && !r.IsCorrect ? "text-danger font-weight-bold" : ""))">A. @r.OptionA</div>
+                            <div class="col-md-6 @(r.CorrectAnswer == "B" ? "text-success font-weight-bold" : (r.SelectedAnswer == "B" && !r.IsCorrect ? "text-danger font-weight-bold" : ""))">B. @r.OptionB</div>
+                            <div class="col-md-6 @(r.CorrectAnswer == "C" ? "text-success font-weight-bold" : (r.SelectedAnswer == "C" && !r.IsCorrect ? "text-danger font-weight-bold" : ""))">C. @r.OptionC</div>
+                            <div class="col-md-6 @(r.CorrectAnswer == "D" ? "text-success font-weight-bold" : (r.SelectedAnswer == "D" && !r.IsCorrect ? "text-danger font-weight-bold" : ""))">D. @r.OptionD</div>
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(r.Explanation))
+                        {
+                            <div class="mt-2 p-2 bg-light rounded small">
+                                <strong><i class="fas fa-lightbulb text-warning mr-1"></i> Giải thích:</strong> @r.Explanation
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+        <div class="mt-3">
+            <a href="@Url.Action("Take", "Test", new { examId = Model.ExamId })" class="btn btn-tl-indigo btn-block py-2 mb-2">
+                <i class="fas fa-redo mr-1"></i> Làm lại đề này
+            </a>
+            <a href="@Url.Action("Index", "Test")" class="btn btn-tl-outline btn-block py-2">
+                Chọn đề thi khác
+            </a>
+        </div>
+</div>

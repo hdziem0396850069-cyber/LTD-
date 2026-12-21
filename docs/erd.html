@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Sơ đồ Cơ sở dữ liệu (ERD) — TOEICLab</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { margin: 0; padding: 24px; background: #f8fafc; color: #0f172a; }
+    h1 { text-align: center; margin: 0 0 6px; font-size: 24px; color: #0f172a; }
+    p.sub { text-align: center; margin: 0 0 24px; color: #64748b; font-size: 14px; }
+    .canvas {
+      max-width: 1200px; margin: 0 auto; background: #fff; border: 1px solid #cbd5e1;
+      border-radius: 16px; padding: 24px; box-shadow: 0 10px 30px rgba(15,23,42,.06);
+    }
+    svg { width: 100%; height: auto; display: block; }
+    .tbl-head { fill: #0f172a; }
+    .tbl-head-accent { fill: #4f46e5; }
+    .tbl-body { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1.5; }
+    .tbl-title { fill: #ffffff; font-size: 13px; font-weight: 700; }
+    .col-text { fill: #1e293b; font-size: 11.5px; }
+    .pk { fill: #d97706; font-weight: 700; }
+    .fk { fill: #4f46e5; font-weight: 700; }
+    .rel-line { stroke: #64748b; stroke-width: 2; fill: none; }
+    .rel-label { fill: #475569; font-size: 11px; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <h1>1. Sơ đồ Cơ sở dữ liệu (ERD) — Hệ thống TOEICLab</h1>
+  <p class="sub">ASP.NET Boilerplate + Entity Framework Core (SQL Server) · 7 bảng nghiệp vụ chính</p>
+  <div class="canvas">
+    <svg viewBox="0 0 1140 680" xmlns="http://www.w3.org/2000/svg">
+      <!-- Relationship Lines -->
+      <!-- AppExams -> AppExamSessions -->
+      <path d="M 480 120 L 400 120 L 400 120 L 290 120" class="rel-line" />
+      <text x="365" y="112" class="rel-label">1 : N</text>
+
+      <!-- AppExams -> AppPassages -->
+      <path d="M 730 120 L 840 120" class="rel-line" />
+      <text x="772" y="112" class="rel-label">1 : N</text>
+
+      <!-- AppExams -> AppQuestions -->
+      <path d="M 605 260 L 605 320 L 965 320 L 965 360" class="rel-line" />
+      <text x="770" y="312" class="rel-label">1 : N</text>
+
+      <!-- AppPassages -> AppQuestions -->
+      <path d="M 965 250 L 965 360" class="rel-line" />
+      <text x="975" y="308" class="rel-label">1 : N</text>
+
+      <!-- AppExams -> AppUserExamAttempts -->
+      <path d="M 605 260 L 605 360" class="rel-line" />
+      <text x="615" y="312" class="rel-label">1 : N</text>
+
+      <!-- AppExamSessions -> AppUserExamAttempts -->
+      <path d="M 165 250 L 165 320 L 520 320 L 520 360" class="rel-line" />
+      <text x="320" y="312" class="rel-label">1 : N</text>
+
+      <!-- AbpUsers -> AppUserExamAttempts -->
+      <path d="M 290 480 L 480 480" class="rel-line" />
+      <text x="372" y="472" class="rel-label">1 : N</text>
+
+      <!-- AppUserExamAttempts -> AppUserAnswers -->
+      <path d="M 730 560 L 840 560" class="rel-line" />
+      <text x="772" y="552" class="rel-label">1 : N</text>
+
+      <!-- AppQuestions -> AppUserAnswers -->
+      <path d="M 965 510 L 965 535" class="rel-line" />
+
+      <!-- 1. AppExamSessions -->
+      <g transform="translate(40,40)">
+        <rect width="250" height="210" rx="10" class="tbl-body" />
+        <rect width="250" height="34" rx="10" class="tbl-head-accent" />
+        <text x="14" y="22" class="tbl-title">AppExamSessions (Ca thi)</text>
+        <text x="14" y="56" class="col-text"><tspan class="pk">PK</tspan> Id : int</text>
+        <text x="14" y="78" class="col-text"><tspan class="fk">FK</tspan> ExamId : int</text>
+        <text x="14" y="100" class="col-text">SessionName : nvarchar(256)</text>
+        <text x="14" y="122" class="col-text">SessionCode : nvarchar(50)</text>
+        <text x="14" y="144" class="col-text">StartTime : datetime2</text>
+        <text x="14" y="166" class="col-text">EndTime : datetime2</text>
+        <text x="14" y="188" class="col-text">IsActive : bit (Kích hoạt)</text>
+      </g>
+
+      <!-- 2. AppExams -->
+      <g transform="translate(480,40)">
+        <rect width="250" height="220" rx="10" class="tbl-body" />
+        <rect width="250" height="34" rx="10" class="tbl-head" />
+        <text x="14" y="22" class="tbl-title">AppExams (Đề thi)</text>
+        <text x="14" y="56" class="col-text"><tspan class="pk">PK</tspan> Id : int</text>
+        <text x="14" y="78" class="col-text">Title : nvarchar(256)</text>
+        <text x="14" y="100" class="col-text">Description : nvarchar(2000)</text>
+        <text x="14" y="122" class="col-text">ExamType : int</text>
+        <text x="14" y="144" class="col-text">DurationMinutes : int</text>
+        <text x="14" y="166" class="col-text">TotalQuestions : int</text>
+        <text x="14" y="188" class="col-text">Status : int (Draft/Published)</text>
+        <text x="14" y="210" class="col-text">CreationTime : datetime2</text>
+      </g>
+
+      <!-- 3. AppPassages -->
+      <g transform="translate(840,40)">
+        <rect width="260" height="210" rx="10" class="tbl-body" />
+        <rect width="260" height="34" rx="10" class="tbl-head" />
+        <text x="14" y="22" class="tbl-title">AppPassages (Đoạn văn P6/P7)</text>
+        <text x="14" y="56" class="col-text"><tspan class="pk">PK</tspan> Id : int</text>
+        <text x="14" y="78" class="col-text"><tspan class="fk">FK</tspan> ExamId : int</text>
+        <text x="14" y="100" class="col-text">PartNumber : int (6 / 7)</text>
+        <text x="14" y="122" class="col-text">Title : nvarchar(256)</text>
+        <text x="14" y="144" class="col-text">Content : nvarchar(max)</text>
+        <text x="14" y="166" class="col-text">OrderIndex : int</text>
+      </g>
+
+      <!-- 4. AbpUsers -->
+      <g transform="translate(40,380)">
+        <rect width="250" height="210" rx="10" class="tbl-body" />
+        <rect width="250" height="34" rx="10" class="tbl-head" />
+        <text x="14" y="22" class="tbl-title">AbpUsers (Giảng viên / SV)</text>
+        <text x="14" y="56" class="col-text"><tspan class="pk">PK</tspan> Id : bigint</text>
+        <text x="14" y="78" class="col-text">UserName : nvarchar(256)</text>
+        <text x="14" y="100" class="col-text">StudentCode : nvarchar(50)</text>
+        <text x="14" y="122" class="col-text">Name / Surname : nvarchar</text>
+        <text x="14" y="144" class="col-text">EmailAddress : nvarchar(256)</text>
+        <text x="14" y="166" class="col-text">Password : nvarchar(128)</text>
+        <text x="14" y="188" class="col-text">IsActive : bit</text>
+      </g>
+
+      <!-- 5. AppUserExamAttempts -->
+      <g transform="translate(480,360)">
+        <rect width="250" height="270" rx="10" class="tbl-body" />
+        <rect width="250" height="34" rx="10" class="tbl-head-accent" />
+        <text x="14" y="22" class="tbl-title">AppUserExamAttempts (Lượt thi)</text>
+        <text x="14" y="56" class="col-text"><tspan class="pk">PK</tspan> Id : bigint</text>
+        <text x="14" y="78" class="col-text"><tspan class="fk">FK</tspan> UserId : bigint</text>
+        <text x="14" y="100" class="col-text"><tspan class="fk">FK</tspan> ExamId : int</text>
+        <text x="14" y="122" class="col-text"><tspan class="fk">FK</tspan> ExamSessionId : int (nullable)</text>
+        <text x="14" y="144" class="col-text">StartTime / EndTime : datetime2</text>
+        <text x="14" y="166" class="col-text">TimeSpentSeconds : int</text>
+        <text x="14" y="188" class="col-text">Status : int (InProgress/Done)</text>
+        <text x="14" y="210" class="col-text">TotalCorrectCount : int</text>
+        <text x="14" y="232" class="col-text">TotalQuestions : int</text>
+        <text x="14" y="254" class="col-text">TotalScore : int</text>
+      </g>
+
+      <!-- 6. AppQuestions -->
+      <g transform="translate(840,360)">
+        <rect width="260" height="150" rx="10" class="tbl-body" />
+        <rect width="260" height="34" rx="10" class="tbl-head" />
+        <text x="14" y="22" class="tbl-title">AppQuestions (Câu hỏi)</text>
+        <text x="14" y="54" class="col-text"><tspan class="pk">PK</tspan> Id : int | <tspan class="fk">FK</tspan> ExamId, PassageId</text>
+        <text x="14" y="74" class="col-text">PartNumber : int | QuestionNumber : int</text>
+        <text x="14" y="94" class="col-text">Content : nvarchar(2000)</text>
+        <text x="14" y="114" class="col-text">OptionA, OptionB, OptionC, OptionD</text>
+        <text x="14" y="134" class="col-text">CorrectAnswer : nvarchar(10) | Explanation</text>
+      </g>
+
+      <!-- 7. AppUserAnswers -->
+      <g transform="translate(840,535)">
+        <rect width="260" height="115" rx="10" class="tbl-body" />
+        <rect width="260" height="34" rx="10" class="tbl-head-accent" />
+        <text x="14" y="22" class="tbl-title">AppUserAnswers (Bài làm chi tiết)</text>
+        <text x="14" y="54" class="col-text"><tspan class="pk">PK</tspan> Id : bigint</text>
+        <text x="14" y="74" class="col-text"><tspan class="fk">FK</tspan> AttemptId : bigint | <tspan class="fk">FK</tspan> QuestionId : int</text>
+        <text x="14" y="94" class="col-text">SelectedAnswer : nvarchar(10) | IsCorrect : bit</text>
+      </g>
+    </svg>
+  </div>
+</body>
+</html>

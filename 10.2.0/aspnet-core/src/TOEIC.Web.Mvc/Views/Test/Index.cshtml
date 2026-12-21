@@ -1,0 +1,100 @@
+@model IReadOnlyList<TOEIC.Toeic.Dto.ExamDto>
+@{
+    Layout = "~/Views/Shared/Layout/_StudentMobileLayout.cshtml";
+    ViewBag.Title = "Chọn đề thi";
+    var history = ViewBag.History as IReadOnlyList<TOEIC.Toeic.Dto.AttemptSummaryDto>;
+    var featuredExam = Model?.FirstOrDefault();
+    var otherExams = Model?.Skip(1).ToList() ?? new List<TOEIC.Toeic.Dto.ExamDto>();
+}
+
+<!-- Figma Mobile Screen 3: Dark Navy Rounded Header -->
+<div class="tl-mobile-header">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="tl-brand-wordmark" style="font-size:1.15rem;">TOEIC<span>Lab</span></span>
+        <a href="@Url.Action("Logout", "Account")" class="btn btn-sm" style="background:rgba(255,255,255,0.12); color:#fff; border-radius:8px; font-size:0.78rem;">
+            <i class="fas fa-sign-out-alt mr-1"></i>Đăng xuất
+        </a>
+    </div>
+    <h2 class="font-weight-bold m-0" style="font-size:1.45rem;">Xin chào!</h2>
+    <div style="color: rgba(255,255,255,0.72); font-size:0.86rem;">Chọn đề để bắt đầu</div>
+</div>
+
+<div class="tl-mobile-body" style="padding-bottom: 2rem;">
+    @if (featuredExam == null)
+    {
+        <div class="card p-4 text-center text-muted mb-3">
+            Hiện chưa có đề thi nào đang mở. Vui lòng chờ giảng viên mở ca thi.
+        </div>
+    }
+    else
+    {
+        <!-- Featured Indigo Card -->
+        <div class="tl-featured-exam-card mb-3">
+            <span class="tl-badge-lime-pill mb-2 d-inline-block">&bull; Đang mở</span>
+            <h4 class="font-weight-bold mb-1" style="font-size:1.3rem;">@featuredExam.Title</h4>
+            <p style="color: rgba(255,255,255,0.85); font-size:0.85rem;" class="mb-3">
+                @featuredExam.QuestionCount câu &bull; @featuredExam.DurationMinutes phút
+                @if (!string.IsNullOrWhiteSpace(featuredExam.Description))
+                {
+                    <span> &bull; @featuredExam.Description</span>
+                }
+            </p>
+            <a href="@Url.Action("Take", "Test", new { examId = featuredExam.Id })" class="btn-start-white">
+                Bắt đầu thi
+            </a>
+        </div>
+
+        <!-- Trước khi bắt đầu -->
+        <div class="card p-3 mb-3">
+            <h6 class="font-weight-bold mb-2" style="color:#14122B;">Trước khi bắt đầu</h6>
+            <ul class="list-unstyled text-muted small mb-0" style="line-height: 1.9;">
+                <li><i class="fas fa-circle mr-2" style="font-size:6px; color:#4F46E5; vertical-align:middle;"></i>Đồng hồ chạy ngay khi vào thi</li>
+                <li><i class="fas fa-circle mr-2" style="font-size:6px; color:#4F46E5; vertical-align:middle;"></i>Có thể đổi hoặc bỏ đáp án</li>
+                <li><i class="fas fa-circle mr-2" style="font-size:6px; color:#4F46E5; vertical-align:middle;"></i>Hết giờ bài tự động được nộp</li>
+            </ul>
+        </div>
+
+        @if (otherExams.Any())
+        {
+            <h6 class="font-weight-bold mb-2 px-1" style="color:#14122B;">Các đề thi khác</h6>
+            @foreach (var exam in otherExams)
+            {
+                <div class="card p-3 mb-2">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="font-weight-bold" style="color:#14122B; font-size:0.95rem;">@exam.Title</div>
+                            <div class="text-muted small">@exam.QuestionCount câu &bull; @exam.DurationMinutes phút</div>
+                        </div>
+                        <a href="@Url.Action("Take", "Test", new { examId = exam.Id })" class="btn btn-sm btn-tl-indigo">
+                            Thi
+                        </a>
+                    </div>
+                </div>
+            }
+        }
+    }
+
+    @if (history != null && history.Any())
+    {
+        <h6 class="font-weight-bold mt-3 mb-2 px-1" style="color:#14122B;">Lịch sử làm bài gần đây</h6>
+        @foreach (var h in history)
+        {
+            <div class="card p-3 mb-2">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="font-weight-bold" style="color:#14122B; font-size:0.9rem;">@h.ExamTitle</div>
+                        <div class="text-muted" style="font-size:0.78rem;">
+                            @h.StartTime.ToString("dd/MM/yyyy HH:mm") &bull; Đúng @h.TotalCorrectCount/@h.TotalQuestions
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <span class="tl-badge-lime-pill d-inline-block mb-1">@h.TotalScore điểm</span><br />
+                        <a href="@Url.Action("Result", "Test", new { attemptId = h.Id })" style="color:#4F46E5; font-size:0.8rem; font-weight:700;">
+                            Xem lại
+                        </a>
+                    </div>
+                </div>
+            </div>
+        }
+    }
+</div>

@@ -1,0 +1,63 @@
+﻿@using Abp.Authorization.Users
+@model TOEIC.Web.Models.Account.RegisterViewModel
+@{
+    ViewBag.Title = "Đăng ký";
+}
+@section scripts
+{
+    <environment names="Development">
+        <script src="~/view-resources/Views/Account/Register.js" asp-append-version="true"></script>
+    </environment>
+    <environment names="Staging,Production">
+        <script src="~/view-resources/Views/Account/Register.min.js" asp-append-version="true"></script>
+    </environment>
+}
+
+<h3 style="font-weight: 800; color: #14122B; margin-bottom: 4px;">Đăng ký</h3>
+<p class="text-muted small mb-4">Tạo tài khoản mới trên TOEICLab</p>
+
+<form id="RegisterForm" asp-action="Register" method="post">
+    @if (ViewBag.ErrorMessage != null)
+    {
+        <div class="alert alert-danger small">
+            <i class="fas fa-exclamation-triangle mr-1"></i> @ViewBag.ErrorMessage
+        </div>
+    }
+    <input type="hidden" name="IsExternalLogin" value="@Model.IsExternalLogin.ToString()" />
+    <input type="hidden" name="ExternalLoginAuthSchema" value="@Model.ExternalLoginAuthSchema" />
+
+    <div class="form-row">
+        <div class="form-group col-6 mb-3">
+            <label class="small font-weight-bold text-dark">Họ</label>
+            <input type="text" name="Surname" class="form-control" placeholder="Nguyễn" value="@Model.Surname" required maxlength="@AbpUserBase.MaxSurnameLength">
+        </div>
+        <div class="form-group col-6 mb-3">
+            <label class="small font-weight-bold text-dark">Tên</label>
+            <input type="text" name="Name" class="form-control" placeholder="Văn A" value="@Model.Name" required maxlength="@AbpUserBase.MaxNameLength">
+        </div>
+    </div>
+
+    <div class="form-group mb-3">
+        <label class="small font-weight-bold text-dark">Mã sinh viên / Tên đăng nhập</label>
+        <input type="text" name="UserName" class="form-control" placeholder="Nhập MSSV hoặc tên đăng nhập" value="@Model.UserName" required maxlength="@AbpUserBase.MaxUserNameLength">
+    </div>
+
+    <div class="form-group mb-3">
+        <label class="small font-weight-bold text-dark">Email</label>
+        <input type="email" name="EmailAddress" class="form-control" placeholder="example@student.edu.vn" value="@Model.EmailAddress" required maxlength="@AbpUserBase.MaxEmailAddressLength">
+    </div>
+
+    <div class="form-group mb-4">
+        <label class="small font-weight-bold text-dark">Mật khẩu</label>
+        <input type="password" name="Password" class="form-control" placeholder="Tối thiểu 6 ký tự" required maxlength="@AbpUserBase.MaxPlainPasswordLength">
+    </div>
+
+    <button type="submit" id="RegisterButton" class="btn btn-tl-indigo btn-block py-2 mb-3">
+        Tạo tài khoản
+    </button>
+</form>
+
+<div class="text-center small text-muted mt-3">
+    Đã có tài khoản?
+    <a asp-action="Login" style="color: #4F46E5; font-weight: 700;">Đăng nhập</a>
+</div>

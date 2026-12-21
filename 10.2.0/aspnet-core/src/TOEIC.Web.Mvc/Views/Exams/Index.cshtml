@@ -1,0 +1,158 @@
+@using TOEIC.AppEntities
+@using TOEIC.Web.Startup
+@model IReadOnlyList<TOEIC.Toeic.Dto.ExamDto>
+@{
+    ViewBag.Title = "Đề thi";
+    ViewBag.CurrentPageName = PageNames.Exams;
+    var totalExams = Model?.Count ?? 0;
+    var publishedCount = Model?.Count(x => x.Status == ExamStatus.Published) ?? 0;
+    var totalQuestions = Model?.Sum(x => x.QuestionCount) ?? 0;
+}
+
+<section class="content-header">
+    <div class="container-fluid">
+        <div class="d-flex justify-content-between align-items-center flex-wrap" style="gap:12px;">
+            <div>
+                <h1 class="m-0">Đề thi</h1>
+                <div class="tl-subtitle">Quản lý ngân hàng đề thi, mở ca thi và theo dõi kết quả</div>
+            </div>
+            <div>
+                <a href="@Url.Action("Import", "Exams")" class="btn btn-tl-indigo">
+                    <i class="fas fa-plus mr-1"></i> Import đề mới
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="content">
+    <div class="container-fluid">
+        <!-- 3 Figma KPI Cards -->
+        <div class="row mb-4">
+            <div class="col-md-4 mb-3 mb-md-0">
+                <div class="tl-kpi-card tl-kpi-indigo">
+                    <div class="tl-kpi-label">Tổng số đề</div>
+                    <div class="tl-kpi-value">@totalExams</div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-3 mb-md-0">
+                <div class="tl-kpi-card">
+                    <div class="tl-kpi-label">Đang mở (Xuất bản)</div>
+                    <div class="tl-kpi-value">@publishedCount</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="tl-kpi-card">
+                    <div class="tl-kpi-label">Tổng số câu hỏi</div>
+                    <div class="tl-kpi-value">@totalQuestions</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center flex-wrap" style="gap:10px;">
+                <h3 class="card-title m-0">Danh sách đề thi</h3>
+                <form method="get" class="form-inline">
+                    <input type="text" name="keyword" value="@ViewBag.Keyword" class="form-control form-control-sm mr-2" placeholder="Tìm theo tên đề thi..." style="width: 240px; border-radius: 8px;" />
+                    <button type="submit" class="btn btn-sm btn-tl-outline"><i class="fas fa-search"></i> Tìm</button>
+                </form>
+            </div>
+            <div class="card-body table-responsive p-0">
+                <table class="table table-hover tl-table text-nowrap mb-0">
+                    <thead>
+                        <tr>
+                            <th>Tên đề</th>
+                            <th>Số câu</th>
+                            <th>Thời gian</th>
+                            <th>Trạng thái</th>
+                            <th class="text-right">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model == null || !Model.Any())
+                        {
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-5">
+                                    Chưa có đề thi nào. Hãy bấm <strong>+ Import đề mới</strong> để bắt đầu!
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            foreach (var item in Model)
+                            {
+                                <tr>
+                                    <td>
+                                        <strong style="color:#14122B;">@item.Title</strong>
+                                        @if (!string.IsNullOrWhiteSpace(item.Description))
+                                        {
+                                            <br /><small class="text-muted">@item.Description</small>
+                                        }
+                                    </td>
+                                    <td>@item.QuestionCount câu</td>
+                                    <td>@item.DurationMinutes phút</td>
+                                    <td>
+                                        @if (item.Status == ExamStatus.Published)
+                                        {
+                                            <span class="tl-badge-open">&bull; Đang mở</span>
+                                        }
+                                        else if (item.Status == ExamStatus.Draft)
+                                        {
+                                            <span class="tl-badge-draft">Bản nháp</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="tl-badge-closed">Đã đóng</span>
+                                        }
+                                    </td>
+                                    <td class="text-right">
+                                        <a href="@Url.Action("Edit", "Exams", new { id = item.Id })" class="btn btn-sm btn-link font-weight-bold" style="color:#4F46E5;">
+                                            Sửa
+                                        </a>
+                                        @if (item.Status != ExamStatus.Published)
+                                        {
+                                            <button type="button" class="btn btn-sm btn-link text-success font-weight-bold" onclick="togglePublish(@item.Id, true)">
+                                                Mở ca thi
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <button type="button" class="btn btn-sm btn-link text-warning font-weight-bold" onclick="togglePublish(@item.Id, false)">
+                                                Đóng ca thi
+                                            </button>
+                                        }
+                                        <button type="button" class="btn btn-sm btn-link text-danger" onclick="deleteExam(@item.Id)" title="Xóa đề">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section scripts {
+<script>
+    function togglePublish(id, publish) {
+        var url = publish ? '@Url.Action("Publish", "Exams")' : '@Url.Action("Unpublish", "Exams")';
+        $.post(url + '?id=' + id, function () {
+            abp.notify.success(publish ? 'Đã xuất bản đề thi!' : 'Đã ẩn đề thi!');
+            location.reload();
+        });
+    }
+    function deleteExam(id) {
+        abp.message.confirm('Bạn có chắc muốn xóa đề thi này?', 'Xác nhận xóa', function (isConfirmed) {
+            if (isConfirmed) {
+                $.post('@Url.Action("Delete", "Exams")?id=' + id, function () {
+                    abp.notify.success('Đã xóa đề thi!');
+                    location.reload();
+                });
+            }
+        });
+    }
+</script>
+}

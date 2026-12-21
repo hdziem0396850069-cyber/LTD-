@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TOEICLab — Hệ thống tạo đề & thi TOEIC</title>
+  <style>
+    :root {
+      --navy: #0f172a;
+      --navy-soft: #1e293b;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --lime: #c5f82a;
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --warning: #d97706;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); min-height: 100vh; }
+    .hidden { display: none !important; }
+
+    /* Auth Screen */
+    .auth-wrap { display: grid; grid-template-columns: 1fr 1fr; min-height: 100vh; }
+    .auth-hero {
+      background: linear-gradient(145deg, #0b1120 0%, #172554 100%);
+      color: #fff; padding: 48px; display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .brand { font-size: 24px; font-weight: 800; letter-spacing: -.5px; }
+    .brand span { color: var(--lime); }
+    .auth-hero h1 { font-size: 40px; line-height: 1.2; margin: 0 0 16px; }
+    .auth-hero p { color: #cbd5e1; font-size: 16px; max-width: 420px; }
+    .auth-panel { display: flex; align-items: center; justify-content: center; padding: 32px; }
+    .auth-card {
+      background: var(--card); border-radius: 16px; padding: 32px; width: 100%; max-width: 420px;
+      box-shadow: 0 12px 32px rgba(15,23,42,.08); border: 1px solid var(--border);
+    }
+    .auth-card h2 { margin: 0 0 6px; font-size: 24px; }
+    .auth-card .sub { color: var(--muted); font-size: 14px; margin-bottom: 20px; }
+
+    /* Layout */
+    .app-shell { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: 240px; background: var(--navy); color: #fff; padding: 24px 16px;
+      display: flex; flex-direction: column; gap: 8px; flex-shrink: 0;
+    }
+    .sidebar .brand { padding: 0 12px 20px; }
+    .nav-btn {
+      background: transparent; color: #cbd5e1; border: none; text-align: left;
+      padding: 12px 14px; border-radius: 10px; font-size: 14px; font-weight: 600;
+      cursor: pointer; transition: .15s;
+    }
+    .nav-btn:hover { background: var(--navy-soft); color: #fff; }
+    .nav-btn.active { background: var(--lime); color: var(--navy); }
+    .sidebar-footer { margin-top: auto; padding-top: 16px; border-top: 1px solid #1e293b; }
+
+    .main { flex: 1; padding: 28px 32px; max-width: 1280px; width: 100%; margin: 0 auto; }
+    .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; gap: 12px; flex-wrap: wrap; }
+    .page-header h1 { margin: 0; font-size: 26px; }
+    .page-header p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+
+    /* Cards & Controls */
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .card {
+      background: var(--card); border-radius: 14px; padding: 20px;
+      border: 1px solid var(--border); box-shadow: 0 4px 14px rgba(15,23,42,.04);
+    }
+    .kpi-card.primary { background: var(--primary); color: #fff; border: none; }
+    .kpi-card.dark { background: var(--navy); color: #fff; border: none; }
+    .kpi-label { font-size: 13px; opacity: .85; margin-bottom: 8px; }
+    .kpi-val { font-size: 32px; font-weight: 800; }
+
+    .btn {
+      background: var(--primary); color: #fff; border: none; padding: 10px 16px;
+      border-radius: 10px; font-weight: 600; font-size: 14px; cursor: pointer; transition: .15s;
+    }
+    .btn:hover { background: var(--primary-hover); }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    .btn-outline:hover { background: #f8fafc; }
+    .btn-sm { padding: 6px 12px; font-size: 13px; border-radius: 8px; }
+    .btn-danger { background: var(--danger); }
+    .btn-success { background: var(--success); }
+
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #334155; }
+    .field input, .field select, .field textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
+      font-size: 14px; background: #fff;
+    }
+    .field textarea { min-height: 90px; resize: vertical; }
+
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--border); font-size: 14px; }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .badge-pub { background: #dcfce7; color: #166534; }
+    .badge-draft { background: #fef3c7; color: #92400e; }
+
+    /* Dropzone */
+    .dropzone {
+      border: 2px dashed #a5b4fc; background: #eef2ff; border-radius: 14px;
+      padding: 36px; text-align: center; cursor: pointer; margin-bottom: 16px;
+    }
+    .dropzone:hover { background: #e0e7ff; }
+
+    /* Bar Chart */
+    .bar-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; font-size: 13px; }
+    .bar-label { width: 140px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bar-track { flex: 1; background: #e2e8f0; height: 14px; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, #ef4444, #4f46e5); border-radius: 999px; }
+    .bar-pct { width: 48px; text-align: right; font-weight: 700; }
+
+    /* Exam Taking UI */
+    .exam-topbar {
+      background: var(--navy); color: #fff; padding: 16px 24px; border-radius: 14px;
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;
+    }
+    .timer-pill {
+      background: var(--lime); color: var(--navy); font-weight: 800;
+      padding: 6px 14px; border-radius: 999px; font-size: 15px;
+    }
+    .timer-warn { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; padding: 10px 14px; border-radius: 10px; margin-bottom: 14px; font-weight: 600; }
+    .opt-btn {
+      display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
+      padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border);
+      background: #fff; margin-bottom: 10px; cursor: pointer; font-size: 14px;
+    }
+    .opt-btn.selected { border-color: var(--primary); background: #eef2ff; font-weight: 600; }
+    .opt-letter {
+      width: 28px; height: 28px; border-radius: 50%; background: #f1f5f9;
+      display: inline-flex; align-items: center; justify-content: center; font-weight: 700;
+    }
+    .opt-btn.selected .opt-letter { background: var(--primary); color: #fff; }
+    .palette { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pal-item {
+      width: 38px; height: 34px; border-radius: 8px; border: 1px solid var(--border);
+      background: #fff; font-weight: 600; font-size: 12px; cursor: pointer;
+    }
+    .pal-item.answered { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .pal-item.current { outline: 2px solid var(--navy); }
+
+    .result-hero {
+      background: linear-gradient(135deg, #4f46e5, #6366f1); color: #fff;
+      border-radius: 18px; padding: 32px; text-align: center; margin-bottom: 20px;
+    }
+    .result-score { font-size: 56px; font-weight: 900; line-height: 1; margin: 12px 0; }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: var(--navy); color: #fff;
+      padding: 12px 18px; border-radius: 10px; font-size: 14px; z-index: 999; box-shadow: 0 10px 25px rgba(0,0,0,.2);
+    }
+
+    /* Student Mobile Shell (Figma Mobile Screens 3-7) */
+    .mobile-stage {
+      min-height: 100vh; background: #e2e8f0; display: flex; justify-content: center; align-items: flex-start; padding: 24px 12px;
+    }
+    .mobile-frame {
+      width: 100%; max-width: 420px; min-height: 760px; background: #f8fafc;
+      border-radius: 28px; overflow: hidden; box-shadow: 0 20px 50px rgba(15,23,42,.22);
+      border: 6px solid var(--navy); display: flex; flex-direction: column;
+    }
+    .mobile-header {
+      background: var(--navy); color: #fff; padding: 20px 20px 24px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .mobile-body { padding: 18px; flex: 1; overflow-y: auto; }
+    .mobile-exam-card {
+      background: linear-gradient(135deg, #4f46e5, #6366f1); color: #fff;
+      border-radius: 18px; padding: 20px; margin-bottom: 14px;
+    }
+    .mobile-exam-card h3 { margin: 8px 0 6px; font-size: 20px; }
+    .mobile-exam-card .btn-start {
+      background: #fff; color: var(--primary); width: 100%; border: none; padding: 11px;
+      border-radius: 12px; font-weight: 700; font-size: 15px; cursor: pointer; margin-top: 12px;
+    }
+    .mobile-bottom-nav {
+      display: flex; justify-content: space-between; gap: 8px; padding: 12px 18px;
+      background: #fff; border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 900px) {
+      .auth-wrap, .grid-3, .grid-2 { grid-template-columns: 1fr; }
+      .auth-hero { display: none; }
+      .app-shell { flex-direction: column; }
+      .sidebar { width: 100%; flex-direction: row; overflow-x: auto; padding: 12px; }
+      .sidebar .brand, .sidebar-footer { display: none; }
+      .main { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- AUTH VIEW -->
+  <div id="authView" class="auth-wrap">
+    <div class="auth-hero">
+      <div class="brand">TOEIC<span>Lab</span></div>
+      <div>
+        <h1>Tạo đề thi từ file Word trong vài bước</h1>
+        <p>Nền tảng quản lý đề thi, kích hoạt ca thi, thi trực tuyến và thống kê kết quả TOEIC dành cho Giảng viên & Sinh viên.</p>
+      </div>
+      <div style="font-size:13px;color:#94a3b8;">© 2026 TOEICLab · ASP.NET Boilerplate Backend</div>
+    </div>
+    <div class="auth-panel">
+      <div class="auth-card">
+        <div id="loginBox">
+          <h2>Đăng nhập</h2>
+          <div class="sub">Giảng viên: <b>admin</b> / <b>123qwe</b> · Sinh viên: <b>SV001</b> / <b>123qwe</b></div>
+          <div class="field"><label>Tên đăng nhập / Mã sinh viên / Email</label><input id="loginUser" placeholder="admin hoặc SV001" value="admin" /></div>
+          <div class="field"><label>Mật khẩu</label><input id="loginPass" type="password" placeholder="Nhập mật khẩu" value="123qwe" /></div>
+          <button class="btn" style="width:100%" onclick="doLogin()">Đăng nhập</button>
+          <p style="text-align:center;font-size:13px;margin-top:14px;">Chưa có tài khoản? <a href="#" onclick="toggleAuth(true)">Đăng ký sinh viên</a></p>
+        </div>
+        <div id="registerBox" class="hidden">
+          <h2>Đăng ký</h2>
+          <div class="sub">Tạo tài khoản sinh viên TOEICLab</div>
+          <div class="field"><label>Mã sinh viên</label><input id="regCode" placeholder="VD: SV2026001" /></div>
+          <div class="field"><label>Họ và tên</label><input id="regName" placeholder="Nguyễn Văn A" /></div>
+          <div class="field"><label>Email</label><input id="regEmail" type="email" placeholder="sv@example.com" /></div>
+          <div class="field"><label>Mật khẩu</label><input id="regPass" type="password" placeholder="Tối thiểu 6 ký tự" /></div>
+          <button class="btn" style="width:100%" onclick="doRegister()">Tạo tài khoản</button>
+          <p style="text-align:center;font-size:13px;margin-top:14px;">Đã có tài khoản? <a href="#" onclick="toggleAuth(false)">Đăng nhập</a></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="appView" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="brand">TOEIC<span>Lab</span></div>
+      <button class="nav-btn active" data-tab="exams" onclick="switchTab('exams')">Đề thi</button>
+      <button class="nav-btn" data-tab="import" onclick="switchTab('import')">Import Word</button>
+      <button class="nav-btn" data-tab="sessions" onclick="switchTab('sessions')">Ca thi</button>
+      <button class="nav-btn" data-tab="editor" onclick="switchTab('editor')">Chỉnh sửa đề</button>
+      <button class="nav-btn" data-tab="stats" onclick="switchTab('stats')">Thống kê</button>
+      <div class="sidebar-footer">
+        <div style="font-size:12px;color:#94a3b8;padding:0 12px 8px;">Vai trò: <strong style="color:#fff">Giảng viên</strong></div>
+        <button class="nav-btn" style="width:100%;color:#f87171" onclick="logout()">Đăng xuất</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <!-- TAB 1: EXAMS -->
+      <section id="tab-exams">
+        <div class="page-header">
+          <div><h1>Quản lý Đề thi</h1><p>Danh sách đề thi TOEIC và trạng thái xuất bản</p></div>
+          <button class="btn" onclick="switchTab('import')">+ Tạo đề từ Word</button>
+        </div>
+        <div class="grid-3">
+          <div class="card kpi-card primary"><div class="kpi-label">Tổng số đề thi</div><div class="kpi-val" id="kpiExams">0</div></div>
+          <div class="card"><div class="kpi-label">Tổng lượt thi</div><div class="kpi-val" id="kpiAttempts">0</div></div>
+          <div class="card"><div class="kpi-label">Số câu đúng trung bình</div><div class="kpi-val" id="kpiAvg">0</div></div>
+        </div>
+        <div class="card">
+          <table>
+            <thead><tr><th>Tên đề thi</th><th>Số câu</th><th>Thời gian</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+            <tbody id="examTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 2: IMPORT WORD -->
+      <section id="tab-import" class="hidden">
+        <div class="page-header"><div><h1>Import đề từ Word (.docx)</h1><p>Tự động bóc tách Part 5, Part 6, Part 7, đoạn văn và đáp án</p></div></div>
+        <div class="card">
+          <div class="grid-2">
+            <div class="field"><label>Tên đề thi</label><input id="impTitle" placeholder="VD: TOEIC Reading - Test 1" /></div>
+            <div class="field"><label>Thời gian làm bài (phút)</label><input id="impDuration" type="number" value="75" /></div>
+          </div>
+          <div class="dropzone" onclick="document.getElementById('wordFile').click()">
+            <input id="wordFile" type="file" accept=".docx" class="hidden" onchange="onWordSelected(this)" />
+            <div style="font-weight:700;font-size:16px;margin-bottom:6px;">Kéo thả hoặc bấm chọn file Word (.docx)</div>
+            <div id="wordFileName" style="color:var(--muted);font-size:13px;">Hỗ trợ thẻ: [PART 5], [PART 6], [PART 7], [PASSAGE], 101., *A. / [ANSWER: B], [EXPLANATION]</div>
+          </div>
+          <div style="display:flex;gap:10px;">
+            <button class="btn btn-outline" onclick="previewWord()">Xem trước</button>
+            <button class="btn" onclick="importWord()">Import & Tạo đề thi</button>
+          </div>
+          <div id="importPreviewBox" style="margin-top:16px;"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: EXAM SESSIONS -->
+      <section id="tab-sessions" class="hidden">
+        <div class="page-header"><div><h1>Kích hoạt Ca thi</h1><p>Tạo lịch thi và bật/tắt kích hoạt cho sinh viên vào thi</p></div></div>
+        <div class="card" style="margin-bottom:20px;">
+          <div class="grid-3">
+            <div class="field"><label>Chọn đề thi</label><select id="sesExamId"></select></div>
+            <div class="field"><label>Tên ca thi</label><input id="sesName" placeholder="VD: Ca thi sáng 21/12 - P.A101" /></div>
+            <div class="field"><label>Mã ca thi</label><input id="sesCode" placeholder="VD: TOEIC-01" /></div>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label>Bắt đầu</label><input id="sesStart" type="datetime-local" /></div>
+            <div class="field"><label>Kết thúc</label><input id="sesEnd" type="datetime-local" /></div>
+          </div>
+          <button class="btn" onclick="createSession()">Tạo & Kích hoạt ca thi</button>
+        </div>
+        <div class="card">
+          <table>
+            <thead><tr><th>Ca thi</th><th>Mã</th><th>Đề thi</th><th>Thời gian</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+            <tbody id="sessionTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 4: EDITOR -->
+      <section id="tab-editor" class="hidden">
+        <div class="page-header">
+          <div><h1>Xem trước và chỉnh sửa đề thi</h1><p>Cập nhật tất cả câu hỏi, đáp án đúng và gợi ý giải thích</p></div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <select id="editExamSelect" onchange="loadExamForEdit()" style="padding:10px;border-radius:10px;border:1px solid var(--border);min-width:220px;"></select>
+            <select id="editPartFilter" onchange="loadExamForEdit()" style="padding:10px;border-radius:10px;border:1px solid var(--border);">
+              <option value="all">Tất cả Part (100 câu)</option>
+              <option value="5">Part 5 (101–130)</option>
+              <option value="6">Part 6 (131–146)</option>
+              <option value="7">Part 7 (147–200)</option>
+            </select>
+            <button class="btn btn-success" onclick="saveAllQuestions()">Lưu tất cả câu hỏi</button>
+          </div>
+        </div>
+        <div id="editorContent" class="card"><p style="color:var(--muted)">Chọn một đề thi để xem và chỉnh sửa câu hỏi.</p></div>
+      </section>
+
+      <!-- TAB 5: STATISTICS -->
+      <section id="tab-stats" class="hidden">
+        <div class="page-header"><div><h1>Thống kê kết quả</h1><p>Tổng quan lượt thi, tỷ lệ đạt và Top 10 câu sai nhiều nhất</p></div></div>
+        <div class="grid-3">
+          <div class="card"><div class="kpi-label">Tổng lượt thi</div><div class="kpi-val" id="stAttempts">0</div></div>
+          <div class="card"><div class="kpi-label">Điểm trung bình</div><div class="kpi-val" id="stAvg">0</div></div>
+          <div class="card kpi-card dark"><div class="kpi-label">Tỷ lệ đạt (≥ 50%)</div><div class="kpi-val" id="stPass">0%</div></div>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0">Top 10 câu sinh viên làm sai nhiều nhất</h3>
+          <div id="topWrongChart"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- STUDENT MOBILE APP VIEW (Figma Mobile 3-7) -->
+  <div id="studentMobileView" class="mobile-stage hidden">
+    <div class="mobile-frame">
+      <!-- Screen 3: Chọn đề thi -->
+      <div id="studentListBox" style="display:flex;flex-direction:column;height:100%;">
+        <div class="mobile-header">
+          <div>
+            <div style="font-size:18px;font-weight:800;">Xin chào, <span id="studentHelloName">Sinh viên</span>!</div>
+            <div style="font-size:12px;color:#cbd5e1;">Chọn đề thi để bắt đầu</div>
+          </div>
+          <button class="btn btn-sm btn-danger" onclick="logout()">Thoát</button>
+        </div>
+        <div class="mobile-body">
+          <div id="studentExamCards"></div>
+          <div class="card" style="margin-top:12px;font-size:13px;color:var(--muted);">
+            <strong style="color:var(--text)">Trước khi bắt đầu:</strong>
+            <ul style="padding-left:18px;margin:8px 0 0;">
+              <li>Đồng hồ chạy ngay khi vào thi</li>
+              <li>Có thể đổi hoặc bỏ chọn đáp án</li>
+              <li>Hết giờ bài tự động được nộp</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Screen 4, 5, 6: Làm bài thi (Mobile) -->
+      <div id="takingBox" class="hidden" style="display:flex;flex-direction:column;height:100%;">
+        <div class="mobile-header">
+          <div>
+            <div style="font-weight:800;font-size:16px;">Câu <span id="takeIdx">1</span>/<span id="takeTotal">0</span></div>
+            <div style="font-size:12px;color:#cbd5e1;" id="takeTitle"></div>
+          </div>
+          <div class="timer-pill" id="takeTimer">75:00</div>
+        </div>
+        <div class="mobile-body">
+          <div id="timerWarn" class="timer-warn hidden">⚠ Sắp hết giờ, còn dưới 5 phút!</div>
+          <div id="mobileQuestionPane">
+            <div id="takePassage" style="background:#fff;border:1px solid var(--border);padding:12px;border-radius:12px;margin-bottom:12px;white-space:pre-wrap;font-size:13px;" class="hidden"></div>
+            <div class="card" style="padding:16px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <span id="saveStatusBadge" style="font-size:12px;font-weight:600;color:var(--success);" class="hidden">✓ Đã lưu câu trả lời</span>
+              </div>
+              <div id="takeQuestionText" style="font-size:15px;font-weight:700;margin-bottom:12px;"></div>
+              <div id="takeOptions"></div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
+                <button class="btn btn-outline btn-sm" onclick="clearCurrentAnswer()">Bỏ chọn đáp án</button>
+                <button class="btn btn-success btn-sm" onclick="saveCurrentAnswer()">Lưu câu trả lời</button>
+              </div>
+            </div>
+          </div>
+          <div id="mobilePalettePane" class="hidden">
+            <div class="card">
+              <h4 style="margin:0 0 12px;">Bảng câu hỏi</h4>
+              <div id="takePalette" class="palette"></div>
+              <button class="btn btn-success" style="width:100%;margin-top:16px;" onclick="submitExam()">Nộp bài</button>
+            </div>
+          </div>
+        </div>
+        <div class="mobile-bottom-nav">
+          <button class="btn btn-outline btn-sm" onclick="moveQ(-1)">← Trước</button>
+          <button class="btn btn-outline btn-sm" onclick="toggleMobilePalette()">Bảng câu</button>
+          <button class="btn btn-sm" onclick="moveQ(1)">Sau →</button>
+        </div>
+      </div>
+
+      <!-- Screen 7: Kết quả thi (Mobile) -->
+      <div id="resultBox" class="hidden" style="display:flex;flex-direction:column;height:100%;">
+        <div class="mobile-header">
+          <div>
+            <div style="font-size:18px;font-weight:800;">Hoàn thành!</div>
+            <div style="font-size:12px;color:#cbd5e1;">Kết quả bài thi của bạn</div>
+          </div>
+          <button class="btn btn-sm btn-outline" style="color:#fff;border-color:#475569;background:transparent;" onclick="backToStudentList()">Đóng</button>
+        </div>
+        <div class="mobile-body">
+          <div class="result-hero" style="padding:24px;">
+            <div id="resExamName" style="font-size:14px;opacity:.9;"></div>
+            <div class="result-score" id="resScore">0</div>
+            <div id="resSubtitle" style="font-size:13px;"></div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;text-align:center;">
+            <div class="card" style="padding:12px;"><div style="font-size:20px;font-weight:800;color:var(--success)" id="resCorrect">0</div><div style="font-size:12px;color:var(--muted)">Đúng</div></div>
+            <div class="card" style="padding:12px;"><div style="font-size:20px;font-weight:800;color:var(--danger)" id="resWrong">0</div><div style="font-size:12px;color:var(--muted)">Sai</div></div>
+            <div class="card" style="padding:12px;"><div style="font-size:20px;font-weight:800;color:var(--warning)" id="resSkipped">0</div><div style="font-size:12px;color:var(--muted)">Bỏ qua</div></div>
+          </div>
+          <button class="btn" style="width:100%;margin-bottom:8px;" onclick="document.getElementById('reviewList').classList.toggle('hidden')">Xem lại bài và gợi ý</button>
+          <button class="btn btn-outline" style="width:100%;margin-bottom:12px;" onclick="backToStudentList()">Về danh sách đề</button>
+          <div id="reviewList" class="card hidden"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const API = '';
+    const IS_LOCAL_DEMO = location.protocol === 'file:';
+    let token = localStorage.getItem('toeic_token') || '';
+    let currentRole = localStorage.getItem('toeic_role') || 'admin';
+    let currentUserName = localStorage.getItem('toeic_user') || 'admin';
+    let allExams = [];
+    let currentAttempt = null;
+    let currentQIndex = 0;
+    let selectedAnswers = {};
+    let timerInterval = null;
+    let remainingSec = 0;
+
+    // --- LOCAL DEMO ENGINE (works 100% interactively when opened directly via file://) ---
+    function buildFull100ReadingQuestions(startId) {
+      const passages = [
+        { id: startId + 1, partNumber: 6, title: 'Part 6 — Internal Memo (131–134)', content: 'To: All Staff\nFrom: Human Resources\nSubject: Annual Performance Review\n\nPlease be reminded that annual performance reviews will take place next month. All employees are required to submit their self-evaluation forms before the deadline.' },
+        { id: startId + 2, partNumber: 6, title: 'Part 6 — Customer Notice (135–138)', content: 'Dear Valued Customer,\nThank you for choosing Metro Bank. Starting July 1, our mobile banking application will feature enhanced security and instant transfer capabilities.' },
+        { id: startId + 3, partNumber: 6, title: 'Part 6 — Product Launch (139–142)', content: 'EcoTech is proud to introduce the SolarCharge Pro, a lightweight portable charger designed for frequent travelers. Pre-orders are now open on our official Web site.' },
+        { id: startId + 4, partNumber: 6, title: 'Part 6 — Office Relocation (143–146)', content: 'We are excited to announce that our regional office will relocate to the Harborview Business Center on August 15. Packing boxes will be distributed this Friday.' },
+        { id: startId + 5, partNumber: 7, title: 'Fastest Fleet Notice (147–164)', content: 'Fastest Fleet is pleased to offer FREE TRAVEL!\nVisit our Web site at www.fastestfleet.com/freetravel and fill out a 5-minute questionnaire. You could win one of 10 FREE round-trip ferry tickets between the island and the mainland!' },
+        { id: startId + 6, partNumber: 7, title: 'GreenLeaf Organic Cafe Menu & Press Release (165–182)', content: 'GreenLeaf Organic Cafe is opening its third downtown branch on Oak Street next Monday. Guests who bring a reusable cup will receive a 15% discount on all specialty drinks during opening week.' },
+        { id: startId + 7, partNumber: 7, title: 'Apex Logistics Quarterly Report (183–200)', content: 'In Q3, Apex Logistics expanded its warehouse capacity by 25% and reduced average delivery times from 48 hours to 30 hours across all domestic routes.' }
+      ];
+      const part5Templates = [
+        ['Ms. Carpenter will be attending the conference with -------- marketing team.', 'she', 'her', 'hers', 'herself', 'B', 'Cần tính từ sở hữu "her" trước cụm danh từ "marketing team".'],
+        ['The quarterly financial report must be submitted -------- Friday afternoon.', 'by', 'at', 'into', 'among', 'A', '"by + mốc thời gian" mang nghĩa trước/muộn nhất vào lúc.'],
+        ['All employees are encouraged to -------- the annual safety workshop.', 'attendance', 'attending', 'attend', 'attended', 'C', 'Cấu trúc "encouraged to + V-infinitive" -> attend.'],
+        ['Our new software update will -------- improve system performance.', 'significant', 'significantly', 'significance', 'signify', 'B', 'Cần trạng từ "significantly" bổ nghĩa cho động từ "improve".'],
+        ['Please contact customer service -------- you have any questions about your order.', 'if', 'despite', 'during', 'unless', 'A', 'Câu điều kiện loại 1 dùng "if".'],
+        ['The board of directors approved the budget -------- after reviewing the proposal.', 'prompt', 'promptly', 'promptness', 'prompted', 'B', 'Cần trạng từ "promptly" bổ nghĩa cho động từ "approved".']
+      ];
+      const questions = [];
+      let qId = startId + 100;
+      for (let num = 101; num <= 200; num++) {
+        if (num <= 130) {
+          const t = part5Templates[(num - 101) % part5Templates.length];
+          questions.push({ id: qId++, passageId: null, partNumber: 5, questionNumber: num, content: t[0], optionA: t[1], optionB: t[2], optionC: t[3], optionD: t[4], correctAnswer: t[5], explanation: t[6] });
+        } else if (num <= 146) {
+          const pIdx = Math.floor((num - 131) / 4);
+          questions.push({
+            id: qId++, passageId: passages[pIdx].id, partNumber: 6, questionNumber: num,
+            content: `Choose the best word or phrase to complete blank (${num}) in the passage.`,
+            optionA: 'therefore', optionB: 'however', optionC: 'moreover', optionD: 'otherwise',
+            correctAnswer: ['A', 'B', 'C', 'D'][(num - 131) % 4],
+            explanation: `Liên từ phù hợp với mạch ý của đoạn văn tại vị trí (${num}).`
+          });
+        } else {
+          const pIdx = num <= 164 ? 4 : (num <= 182 ? 5 : 6);
+          const isNotice = pIdx === 4;
+          questions.push({
+            id: qId++, passageId: passages[pIdx].id, partNumber: 7, questionNumber: num,
+            content: isNotice && num === 147 ? 'Where would the notice likely be seen?' : `According to the passage, what is indicated regarding item #${num}?`,
+            optionA: isNotice ? 'In an airport' : 'A 15% discount is offered',
+            optionB: isNotice ? 'In a bus station' : 'Delivery time was reduced to 30 hours',
+            optionC: isNotice ? 'In a train station' : 'A new branch opens next Monday',
+            optionD: isNotice ? 'In a ferry terminal' : 'Free round-trip ferry tickets are available',
+            correctAnswer: isNotice ? 'D' : (pIdx === 5 ? 'A' : 'B'),
+            explanation: `Thông tin được nêu trực tiếp trong đoạn văn "${passages[pIdx].title}".`
+          });
+        }
+      }
+      return { passages, questions };
+    }
+
+    function getLocalDb() {
+      const saved = localStorage.getItem('toeiclab_local_db_v2');
+      if (saved) return JSON.parse(saved);
+      const test1 = buildFull100ReadingQuestions(1000);
+      const test2 = buildFull100ReadingQuestions(2000);
+      const seed = {
+        nextId: 5000,
+        users: [
+          { userName: 'admin', password: '123qwe', name: 'Giảng viên', studentCode: 'ADMIN', role: 'admin' },
+          { userName: 'SV001', password: '123qwe', name: 'Nguyễn Văn A', studentCode: 'SV001', role: 'student' }
+        ],
+        exams: [
+          { id: 1, title: 'TOEIC Reading - Test 1 (100 câu)', durationMinutes: 75, status: 1, passages: test1.passages, questions: test1.questions },
+          { id: 2, title: 'TOEIC Reading - Test 2 (100 câu)', durationMinutes: 75, status: 1, passages: test2.passages, questions: test2.questions },
+          { id: 3, title: 'TOEIC Reading - Test 3 (Bản nháp)', durationMinutes: 75, status: 0, passages: [], questions: [] }
+        ],
+        sessions: [
+          { id: 1, examId: 1, sessionName: 'Ca thi sáng 21/12 - Phòng A101', sessionCode: 'TOEIC-2026-01', startTime: new Date().toISOString(), endTime: new Date(Date.now() + 7200000).toISOString(), isActive: true }
+        ],
+        attempts: [
+          { id: 1, examId: 1, totalCorrectCount: 72, totalQuestions: 100, totalScore: 355, answers: [
+            { questionId: test1.questions[0].id, isCorrect: true },
+            { questionId: test1.questions[1].id, isCorrect: false },
+            { questionId: test1.questions[46].id, isCorrect: false }
+          ]}
+        ]
+      };
+      localStorage.setItem('toeiclab_local_db_v2', JSON.stringify(seed));
+      return seed;
+    }
+    function saveLocalDb(db) { localStorage.setItem('toeiclab_local_db_v2', JSON.stringify(db)); }
+
+    async function localApiFetch(url, opts = {}) {
+      const db = getLocalDb();
+      const body = opts.body && !(opts.body instanceof FormData) ? JSON.parse(opts.body) : null;
+      if (url.includes('/api/TokenAuth/Authenticate')) {
+        return { accessToken: 'local-demo-token' };
+      }
+      if (url.includes('/api/services/app/Account/Register')) {
+        db.users.push({ userName: body.userName, password: body.password, name: body.name, studentCode: body.studentCode });
+        saveLocalDb(db); return { canLogin: true };
+      }
+      if (url.includes('/api/services/app/Exam/GetAll')) {
+        const onlyPub = url.includes('Status=1');
+        const items = db.exams.filter(e => !onlyPub || e.status === 1).map(e => ({ ...e, totalQuestions: e.questions.length, questionCount: e.questions.length }));
+        return { items };
+      }
+      if (url.includes('/api/services/app/Exam/GetById')) {
+        const id = parseInt(new URLSearchParams(url.split('?')[1]).get('id'));
+        return db.exams.find(e => e.id === id);
+      }
+      if (url.includes('/api/services/app/Exam/Publish')) {
+        const id = parseInt(new URLSearchParams(url.split('?')[1]).get('id'));
+        const e = db.exams.find(x => x.id === id); if (e) e.status = 1; saveLocalDb(db); return {};
+      }
+      if (url.includes('/api/services/app/Exam/Unpublish')) {
+        const id = parseInt(new URLSearchParams(url.split('?')[1]).get('id'));
+        const e = db.exams.find(x => x.id === id); if (e) e.status = 0; saveLocalDb(db); return {};
+      }
+      if (url.includes('/api/services/app/Exam/Delete')) {
+        const id = parseInt(new URLSearchParams(url.split('?')[1]).get('id'));
+        db.exams = db.exams.filter(x => x.id !== id); saveLocalDb(db); return {};
+      }
+      if (url.includes('/api/ExamImport/PreviewWord') || url.includes('/api/ExamImport/ImportWord')) {
+        const file = opts.body.get('file');
+        const title = (opts.body.get('title') || file.name.replace(/\.[^.]+$/, '')).trim();
+        const duration = parseInt(opts.body.get('durationMinutes') || '75');
+        const sampleQuestions = [
+          { id: ++db.nextId, passageId: null, partNumber: 5, questionNumber: 101, content: `[Từ ${file.name}] The manager asked all staff to -------- the meeting on time.`, optionA: 'attend', optionB: 'attending', optionC: 'attended', optionD: 'attendance', correctAnswer: 'A', explanation: 'Sau "to" dùng động từ nguyên mẫu "attend".' },
+          { id: ++db.nextId, passageId: null, partNumber: 5, questionNumber: 102, content: `[Từ ${file.name}] Sales figures have increased -------- over the last quarter.`, optionA: 'steady', optionB: 'steadily', optionC: 'steadiness', optionD: 'steadied', correctAnswer: 'B', explanation: 'Cần trạng từ "steadily" bổ nghĩa cho động từ "increased".' }
+        ];
+        if (url.includes('PreviewWord')) {
+          return { fileName: file.name, totalQuestions: sampleQuestions.length, part5Count: 2, part6Count: 0, part7Count: 0, passages: [], questions: sampleQuestions, warnings: [] };
+        }
+        const newExam = { id: ++db.nextId, title, durationMinutes: duration, status: 0, passages: [], questions: sampleQuestions };
+        db.exams.unshift(newExam); saveLocalDb(db);
+        return { examId: newExam.id, title, totalQuestions: sampleQuestions.length, passageCount: 0, part5Count: 2, part6Count: 0, part7Count: 0, warnings: [] };
+      }
+      if (url.includes('/api/services/app/ExamSession/GetAll')) {
+        return db.sessions.map(s => ({ ...s, examTitle: (db.exams.find(e => e.id === s.examId) || {}).title || 'Đề thi' }));
+      }
+      if (url.includes('/api/services/app/ExamSession/Create')) {
+        const s = { id: ++db.nextId, ...body, sessionCode: body.sessionCode || ('CA-' + Date.now().toString().slice(-4)), isActive: true };
+        db.sessions.unshift(s);
+        const ex = db.exams.find(e => e.id === body.examId); if (ex) ex.status = 1;
+        saveLocalDb(db); return s;
+      }
+      if (url.includes('/api/services/app/ExamSession/Activate')) {
+        const id = parseInt(new URLSearchParams(url.split('?')[1]).get('id'));
+        const s = db.sessions.find(x => x.id === id); if (s) s.isActive = true; saveLocalDb(db); return {};
+      }
+      if (url.includes('/api/services/app/ExamSession/Deactivate')) {
+        const id = parseInt(new URLSearchParams(url.split('?')[1]).get('id'));
+        const s = db.sessions.find(x => x.id === id); if (s) s.isActive = false; saveLocalDb(db); return {};
+      }
+      if (url.includes('/api/services/app/Question/Update')) {
+        const ex = db.exams.find(e => e.id === body.examId);
+        if (ex) { const idx = ex.questions.findIndex(q => q.id === body.id); if (idx >= 0) ex.questions[idx] = { ...ex.questions[idx], ...body }; }
+        saveLocalDb(db); return body;
+      }
+      if (url.includes('/api/services/app/Statistics/GetDashboard')) {
+        const totalAttempts = db.attempts.length;
+        const avgCorrect = totalAttempts ? +(db.attempts.reduce((s, a) => s + a.totalCorrectCount, 0) / totalAttempts).toFixed(1) : 0;
+        const passed = db.attempts.filter(a => a.totalQuestions > 0 && (a.totalCorrectCount / a.totalQuestions) >= 0.5).length;
+        const passRate = totalAttempts ? +((passed / totalAttempts) * 100).toFixed(1) : 0;
+        const qStats = {};
+        db.attempts.forEach(a => (a.answers || []).forEach(ans => {
+          if (!qStats[ans.questionId]) qStats[ans.questionId] = { total: 0, wrong: 0 };
+          qStats[ans.questionId].total++; if (!ans.isCorrect) qStats[ans.questionId].wrong++;
+        }));
+        const topWrongQuestions = Object.entries(qStats).map(([qId, st]) => {
+          let foundQ = null, foundExam = null;
+          db.exams.forEach(e => e.questions.forEach(q => { if (q.id == qId) { foundQ = q; foundExam = e; } }));
+          return foundQ ? {
+            questionId: foundQ.id, examTitle: foundExam.title, partNumber: foundQ.partNumber, questionNumber: foundQ.questionNumber,
+            wrongRatePercent: +((st.wrong / st.total) * 100).toFixed(1), wrongCount: st.wrong
+          } : null;
+        }).filter(x => x && x.wrongCount > 0).sort((a, b) => b.wrongRatePercent - a.wrongRatePercent).slice(0, 10);
+        return { totalExams: db.exams.length, totalAttempts, averageCorrectCount: avgCorrect, passRatePercent: passRate, topWrongQuestions };
+      }
+      if (url.includes('/api/services/app/ExamAttempt/StartAttempt')) {
+        const ex = db.exams.find(e => e.id === body.examId);
+        return { attemptId: ++db.nextId, examId: ex.id, examTitle: ex.title, durationMinutes: ex.durationMinutes, passages: ex.passages, questions: ex.questions };
+      }
+      if (url.includes('/api/services/app/ExamAttempt/SaveAnswer')) { return {}; }
+      if (url.includes('/api/services/app/ExamAttempt/SubmitAttempt')) {
+        const ex = db.exams.find(e => e.id === currentAttempt.examId);
+        const ansMap = {}; (body.answers || []).forEach(a => ansMap[a.questionId] = a.selectedAnswer);
+        let correct = 0;
+        const reviews = ex.questions.map(q => {
+          const sel = ansMap[q.id] || null;
+          const isOk = sel && sel.toUpperCase() === q.correctAnswer.toUpperCase();
+          if (isOk) correct++;
+          return { questionId: q.id, questionNumber: q.questionNumber, selectedAnswer: sel, correctAnswer: q.correctAnswer, isCorrect: !!isOk, explanation: q.explanation };
+        });
+        const totalScore = Math.round((correct / Math.max(1, ex.questions.length)) * 495);
+        db.attempts.push({ id: body.attemptId, examId: ex.id, totalCorrectCount: correct, totalQuestions: ex.questions.length, totalScore, answers: reviews });
+        saveLocalDb(db);
+        return { examTitle: ex.title, totalCorrectCount: correct, totalQuestions: ex.questions.length, totalScore, answerReviews: reviews };
+      }
+      return {};
+    }
+
+    function toast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg; t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 3200);
+    }
+
+    async function apiFetch(url, opts = {}) {
+      if (IS_LOCAL_DEMO || !location.protocol.startsWith('http')) return localApiFetch(url, opts);
+      try {
+        const headers = opts.headers || {};
+        if (token) headers['Authorization'] = 'Bearer ' + token;
+        if (!(opts.body instanceof FormData) && !headers['Content-Type']) {
+          headers['Content-Type'] = 'application/json';
+        }
+        const res = await fetch(API + url, { ...opts, headers });
+        if (res.status === 404 || res.status === 405) {
+          return localApiFetch(url, opts);
+        }
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.success === false) {
+          throw new Error(data?.error?.message || 'Có lỗi xảy ra');
+        }
+        return data.result !== undefined ? data.result : data;
+      } catch (err) {
+        return localApiFetch(url, opts);
+      }
+    }
+
+    function toggleAuth(isReg) {
+      document.getElementById('loginBox').classList.toggle('hidden', isReg);
+      document.getElementById('registerBox').classList.toggle('hidden', !isReg);
+    }
+
+    async function doLogin() {
+      try {
+        const u = document.getElementById('loginUser').value.trim();
+        const res = await apiFetch('/api/TokenAuth/Authenticate', {
+          method: 'POST',
+          body: JSON.stringify({
+            userNameOrEmailAddress: u,
+            password: document.getElementById('loginPass').value,
+            rememberClient: true
+          })
+        });
+        token = res.accessToken;
+        currentUserName = u;
+        currentRole = u.toLowerCase() === 'admin' ? 'admin' : 'student';
+        localStorage.setItem('toeic_token', token);
+        localStorage.setItem('toeic_role', currentRole);
+        localStorage.setItem('toeic_user', currentUserName);
+        enterApp();
+      } catch (e) { toast(e.message); }
+    }
+
+    async function doRegister() {
+      try {
+        const code = document.getElementById('regCode').value.trim();
+        const fullName = document.getElementById('regName').value.trim();
+        const parts = fullName.split(' ');
+        const name = parts.pop() || fullName;
+        const surname = parts.join(' ') || 'SV';
+        await apiFetch('/api/services/app/Account/Register', {
+          method: 'POST',
+          body: JSON.stringify({
+            studentCode: code,
+            userName: code || document.getElementById('regEmail').value.trim(),
+            name, surname,
+            emailAddress: document.getElementById('regEmail').value.trim(),
+            password: document.getElementById('regPass').value
+          })
+        });
+        toast('Đăng ký thành công! Vui lòng đăng nhập.');
+        toggleAuth(false);
+      } catch (e) { toast(e.message); }
+    }
+
+    function logout() {
+      clearInterval(timerInterval);
+      token = ''; localStorage.removeItem('toeic_token');
+      localStorage.removeItem('toeic_role'); localStorage.removeItem('toeic_user');
+      document.getElementById('appView').classList.add('hidden');
+      document.getElementById('studentMobileView').classList.add('hidden');
+      document.getElementById('authView').classList.remove('hidden');
+    }
+
+    function enterApp() {
+      document.getElementById('authView').classList.add('hidden');
+      if (currentRole === 'student') {
+        document.getElementById('appView').classList.add('hidden');
+        document.getElementById('studentMobileView').classList.remove('hidden');
+        document.getElementById('studentHelloName').textContent = currentUserName;
+        backToStudentList();
+        loadStudentExams();
+      } else {
+        document.getElementById('studentMobileView').classList.add('hidden');
+        document.getElementById('appView').classList.remove('hidden');
+        loadExams();
+        loadStats();
+      }
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+      document.getElementById('tab-' + tab).classList.remove('hidden');
+      document.querySelectorAll('.nav-btn[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      if (tab === 'exams') { loadExams(); loadStats(); }
+      if (tab === 'sessions') loadSessions();
+      if (tab === 'editor') populateExamSelects();
+      if (tab === 'stats') loadStats();
+      if (tab === 'take') loadStudentExams();
+    }
+
+    async function loadExams() {
+      try {
+        const data = await apiFetch('/api/services/app/Exam/GetAll?MaxResultCount=100');
+        allExams = data.items || [];
+        document.getElementById('kpiExams').textContent = allExams.length;
+        const tbody = document.getElementById('examTableBody');
+        tbody.innerHTML = allExams.map(e => `
+          <tr>
+            <td><strong>${e.title}</strong></td>
+            <td>${e.questionCount || e.totalQuestions} câu</td>
+            <td>${e.durationMinutes} phút</td>
+            <td><span class="badge ${e.status === 1 ? 'badge-pub' : 'badge-draft'}">${e.status === 1 ? 'Đã xuất bản' : 'Bản nháp'}</span></td>
+            <td style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn btn-outline btn-sm" onclick="openEditor(${e.id})">Sửa</button>
+              ${e.status === 1
+                ? `<button class="btn btn-outline btn-sm" onclick="togglePublish(${e.id}, false)">Ẩn</button>`
+                : `<button class="btn btn-success btn-sm" onclick="togglePublish(${e.id}, true)">Xuất bản</button>`}
+              <button class="btn btn-danger btn-sm" onclick="deleteExam(${e.id})">Xóa</button>
+            </td>
+          </tr>`).join('') || '<tr><td colspan="5">Chưa có đề thi nào.</td></tr>';
+        populateExamSelects();
+      } catch (e) { toast(e.message); }
+    }
+
+    function populateExamSelects() {
+      const opts = allExams.map(e => `<option value="${e.id}">${e.title}</option>`).join('');
+      document.getElementById('sesExamId').innerHTML = opts;
+      document.getElementById('editExamSelect').innerHTML = '<option value="">-- Chọn đề thi --</option>' + opts;
+    }
+
+    async function togglePublish(id, pub) {
+      try {
+        await apiFetch(`/api/services/app/Exam/${pub ? 'Publish' : 'Unpublish'}?id=${id}`, { method: 'POST' });
+        toast(pub ? 'Đã xuất bản đề thi!' : 'Đã chuyển về bản nháp.');
+        loadExams();
+      } catch (e) { toast(e.message); }
+    }
+
+    async function deleteExam(id) {
+      if (!confirm('Xóa đề thi này?')) return;
+      try {
+        await apiFetch(`/api/services/app/Exam/Delete?id=${id}`, { method: 'DELETE' });
+        toast('Đã xóa đề thi.'); loadExams();
+      } catch (e) { toast(e.message); }
+    }
+
+    function onWordSelected(input) {
+      if (input.files[0]) document.getElementById('wordFileName').textContent = 'Đã chọn: ' + input.files[0].name;
+    }
+
+    async function previewWord() {
+      const file = document.getElementById('wordFile').files[0];
+      if (!file) return toast('Vui lòng chọn file .docx');
+      const fd = new FormData(); fd.append('file', file);
+      try {
+        const res = await apiFetch('/api/ExamImport/PreviewWord', { method: 'POST', body: fd });
+        document.getElementById('importPreviewBox').innerHTML = `
+          <div class="card" style="background:#f8fafc">
+            <strong>Kết quả đọc file:</strong> ${res.totalQuestions} câu hỏi (Part 5: ${res.part5Count}, Part 6: ${res.part6Count}, Part 7: ${res.part7Count}) · ${res.passages.length} đoạn văn.
+            ${res.warnings.length ? `<ul style="color:var(--warning)">${res.warnings.map(w => `<li>${w}</li>`).join('')}</ul>` : '<div style="color:var(--success)">✓ Định dạng hợp lệ!</div>'}
+          </div>`;
+      } catch (e) { toast(e.message); }
+    }
+
+    async function importWord() {
+      const file = document.getElementById('wordFile').files[0];
+      if (!file) return toast('Vui lòng chọn file .docx');
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('title', document.getElementById('impTitle').value.trim());
+      fd.append('durationMinutes', document.getElementById('impDuration').value || '75');
+      try {
+        const res = await apiFetch('/api/ExamImport/ImportWord', { method: 'POST', body: fd });
+        toast(`Import thành công "${res.title}" (${res.totalQuestions} câu)! Đang mở giao diện chỉnh sửa...`);
+        await loadExams();
+        openEditor(res.examId);
+      } catch (e) { toast(e.message); }
+    }
+
+    async function loadSessions() {
+      try {
+        const list = await apiFetch('/api/services/app/ExamSession/GetAll');
+        document.getElementById('sessionTableBody').innerHTML = list.map(s => `
+          <tr>
+            <td><strong>${s.sessionName}</strong></td>
+            <td><code>${s.sessionCode || ''}</code></td>
+            <td>${s.examTitle}</td>
+            <td>${new Date(s.startTime).toLocaleString()} - ${new Date(s.endTime).toLocaleString()}</td>
+            <td><span class="badge ${s.isActive ? 'badge-pub' : 'badge-draft'}">${s.isActive ? 'Đang kích hoạt' : 'Đã đóng'}</span></td>
+            <td>
+              ${s.isActive
+                ? `<button class="btn btn-outline btn-sm" onclick="toggleSession(${s.id}, false)">Đóng ca</button>`
+                : `<button class="btn btn-success btn-sm" onclick="toggleSession(${s.id}, true)">Kích hoạt</button>`}
+            </td>
+          </tr>`).join('') || '<tr><td colspan="6">Chưa có ca thi nào.</td></tr>';
+      } catch (e) { toast(e.message); }
+    }
+
+    async function createSession() {
+      try {
+        await apiFetch('/api/services/app/ExamSession/Create', {
+          method: 'POST',
+          body: JSON.stringify({
+            examId: parseInt(document.getElementById('sesExamId').value),
+            sessionName: document.getElementById('sesName').value.trim(),
+            sessionCode: document.getElementById('sesCode').value.trim(),
+            startTime: document.getElementById('sesStart').value,
+            endTime: document.getElementById('sesEnd').value,
+            isActive: true
+          })
+        });
+        toast('Đã tạo và kích hoạt ca thi!'); loadSessions();
+      } catch (e) { toast(e.message); }
+    }
+
+    async function toggleSession(id, active) {
+      try {
+        await apiFetch(`/api/services/app/ExamSession/${active ? 'Activate' : 'Deactivate'}?id=${id}`, { method: 'POST' });
+        toast(active ? 'Đã kích hoạt ca thi!' : 'Đã đóng ca thi.'); loadSessions();
+      } catch (e) { toast(e.message); }
+    }
+
+    function openEditor(id) {
+      switchTab('editor');
+      document.getElementById('editExamSelect').value = id;
+      loadExamForEdit();
+    }
+
+    let editingExamQuestions = [];
+    async function loadExamForEdit() {
+      const id = document.getElementById('editExamSelect').value;
+      if (!id) return;
+      try {
+        const exam = await apiFetch(`/api/services/app/Exam/GetById?id=${id}`);
+        const partFilter = document.getElementById('editPartFilter').value;
+        editingExamQuestions = (exam.questions || []).filter(q => partFilter === 'all' || String(q.partNumber) === partFilter);
+        const box = document.getElementById('editorContent');
+        box.innerHTML = `<div style="margin-bottom:12px;font-weight:600;color:var(--muted);">Đang hiển thị ${editingExamQuestions.length} câu hỏi</div>` +
+          (editingExamQuestions.map(q => `
+          <div style="border-bottom:1px solid var(--border);padding:14px 0;">
+            <strong>Câu ${q.questionNumber} (Part ${q.partNumber})</strong>
+            <div class="field"><input id="qc_${q.id}" value="${(q.content || '').replace(/"/g, '&quot;')}" /></div>
+            <div class="grid-2">
+              <div class="field"><label>A</label><input id="qa_${q.id}" value="${(q.optionA || '').replace(/"/g, '&quot;')}" /></div>
+              <div class="field"><label>B</label><input id="qb_${q.id}" value="${(q.optionB || '').replace(/"/g, '&quot;')}" /></div>
+              <div class="field"><label>C</label><input id="qcc_${q.id}" value="${(q.optionC || '').replace(/"/g, '&quot;')}" /></div>
+              <div class="field"><label>D</label><input id="qd_${q.id}" value="${(q.optionD || '').replace(/"/g, '&quot;')}" /></div>
+            </div>
+            <div class="grid-2">
+              <div class="field"><label>Đáp án đúng</label><input id="qans_${q.id}" value="${q.correctAnswer || ''}" /></div>
+              <div class="field"><label>Gợi ý / Giải thích</label><input id="qexp_${q.id}" value="${(q.explanation || '').replace(/"/g, '&quot;')}" /></div>
+            </div>
+            <button class="btn btn-sm" onclick="saveQuestion(${q.id}, ${exam.id}, ${q.partNumber}, ${q.questionNumber}, ${q.passageId || 'null'})">Lưu câu ${q.questionNumber}</button>
+          </div>`).join('') || '<p>Đề thi chưa có câu hỏi.</p>');
+      } catch (e) { toast(e.message); }
+    }
+
+    async function saveAllQuestions() {
+      const examId = parseInt(document.getElementById('editExamSelect').value);
+      if (!examId || !editingExamQuestions.length) return toast('Chưa có câu hỏi để lưu.');
+      try {
+        for (const q of editingExamQuestions) {
+          await apiFetch('/api/services/app/Question/Update', {
+            method: 'PUT',
+            body: JSON.stringify({
+              id: q.id, examId, passageId: q.passageId, partNumber: q.partNumber, questionNumber: q.questionNumber,
+              content: document.getElementById('qc_' + q.id).value,
+              optionA: document.getElementById('qa_' + q.id).value,
+              optionB: document.getElementById('qb_' + q.id).value,
+              optionC: document.getElementById('qcc_' + q.id).value,
+              optionD: document.getElementById('qd_' + q.id).value,
+              correctAnswer: document.getElementById('qans_' + q.id).value,
+              explanation: document.getElementById('qexp_' + q.id).value
+            })
+          });
+        }
+        toast(`Đã cập nhật tất cả ${editingExamQuestions.length} câu hỏi thành công!`);
+      } catch (e) { toast(e.message); }
+    }
+
+    async function saveQuestion(id, examId, partNumber, questionNumber, passageId) {
+      try {
+        await apiFetch('/api/services/app/Question/Update', {
+          method: 'PUT',
+          body: JSON.stringify({
+            id, examId, passageId, partNumber, questionNumber,
+            content: document.getElementById('qc_' + id).value,
+            optionA: document.getElementById('qa_' + id).value,
+            optionB: document.getElementById('qb_' + id).value,
+            optionC: document.getElementById('qcc_' + id).value,
+            optionD: document.getElementById('qd_' + id).value,
+            correctAnswer: document.getElementById('qans_' + id).value,
+            explanation: document.getElementById('qexp_' + id).value
+          })
+        });
+        toast('Đã lưu câu hỏi!');
+      } catch (e) { toast(e.message); }
+    }
+
+    async function loadStats() {
+      try {
+        const st = await apiFetch('/api/services/app/Statistics/GetDashboard');
+        document.getElementById('kpiAttempts').textContent = st.totalAttempts;
+        document.getElementById('kpiAvg').textContent = st.averageCorrectCount;
+        document.getElementById('stAttempts').textContent = st.totalAttempts;
+        document.getElementById('stAvg').textContent = st.averageCorrectCount;
+        document.getElementById('stPass').textContent = st.passRatePercent + '%';
+        const chart = document.getElementById('topWrongChart');
+        chart.innerHTML = (st.topWrongQuestions || []).map(q => `
+          <div class="bar-row">
+            <div class="bar-label" title="${q.examTitle}">Câu ${q.questionNumber} (P${q.partNumber})</div>
+            <div class="bar-track"><div class="bar-fill" style="width:${q.wrongRatePercent}%"></div></div>
+            <div class="bar-pct">${q.wrongRatePercent}%</div>
+          </div>`).join('') || '<p style="color:var(--muted)">Chưa có dữ liệu làm bài.</p>';
+      } catch (e) { /* ignore if student role */ }
+    }
+
+    async function loadStudentExams() {
+      try {
+        const data = await apiFetch('/api/services/app/Exam/GetAll?Status=1&MaxResultCount=50');
+        const box = document.getElementById('studentExamCards');
+        box.innerHTML = (data.items || []).map(e => `
+          <div class="mobile-exam-card">
+            <span class="badge" style="background:rgba(255,255,255,.2);color:#fff;">Đang mở</span>
+            <h3>${e.title}</h3>
+            <div style="font-size:13px;opacity:.9;">${e.questionCount || e.totalQuestions} câu · ${e.durationMinutes} phút · Part 5, 6, 7</div>
+            <button class="btn-start" onclick="startExam(${e.id})">Bắt đầu thi →</button>
+          </div>`).join('') || '<div class="card">Hiện chưa có đề thi nào được xuất bản.</div>';
+      } catch (e) { toast(e.message); }
+    }
+
+    function toggleMobilePalette() {
+      const qPane = document.getElementById('mobileQuestionPane');
+      const pPane = document.getElementById('mobilePalettePane');
+      const showPalette = pPane.classList.contains('hidden');
+      qPane.classList.toggle('hidden', showPalette);
+      pPane.classList.toggle('hidden', !showPalette);
+    }
+
+    async function startExam(examId) {
+      try {
+        currentAttempt = await apiFetch('/api/services/app/ExamAttempt/StartAttempt', {
+          method: 'POST', body: JSON.stringify({ examId })
+        });
+        selectedAnswers = {}; currentQIndex = 0;
+        remainingSec = (currentAttempt.durationMinutes || 75) * 60;
+        document.getElementById('studentListBox').classList.add('hidden');
+        document.getElementById('resultBox').classList.add('hidden');
+        document.getElementById('takingBox').classList.remove('hidden');
+        document.getElementById('takeTitle').textContent = currentAttempt.examTitle;
+        document.getElementById('takeTotal').textContent = currentAttempt.questions.length;
+        renderQuestion();
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+          remainingSec--;
+          const m = String(Math.floor(remainingSec / 60)).padStart(2, '0');
+          const s = String(remainingSec % 60).padStart(2, '0');
+          document.getElementById('takeTimer').textContent = `${m}:${s}`;
+          document.getElementById('timerWarn').classList.toggle('hidden', remainingSec > 300);
+          if (remainingSec <= 0) submitExam();
+        }, 1000);
+      } catch (e) { toast(e.message); }
+    }
+
+    function renderQuestion() {
+      const q = currentAttempt.questions[currentQIndex];
+      document.getElementById('takeIdx').textContent = currentQIndex + 1;
+      const passageBox = document.getElementById('takePassage');
+      const passage = q.passageId ? currentAttempt.passages.find(p => p.id === q.passageId) : null;
+      if (passage) {
+        passageBox.textContent = (passage.title ? passage.title + '\n\n' : '') + passage.content;
+        passageBox.classList.remove('hidden');
+      } else { passageBox.classList.add('hidden'); }
+
+      document.getElementById('takeQuestionText').textContent = `Câu ${q.questionNumber}: ${q.content || ''}`;
+      const curAns = selectedAnswers[q.id];
+      const badge = document.getElementById('saveStatusBadge');
+      if (badge) {
+        badge.classList.toggle('hidden', !curAns);
+        if (curAns) badge.textContent = `✓ Đã lưu đáp án ${curAns}`;
+      }
+      const opts = [['A', q.optionA], ['B', q.optionB], ['C', q.optionC], ['D', q.optionD]].filter(x => x[1]);
+      document.getElementById('takeOptions').innerHTML = opts.map(([k, v]) => `
+        <button class="opt-btn ${curAns === k ? 'selected' : ''}" onclick="selectAnswer(${q.id}, '${k}')">
+          <span class="opt-letter">${k}</span><span>${v}</span>
+        </button>`).join('');
+
+      document.getElementById('takePalette').innerHTML = currentAttempt.questions.map((item, idx) => `
+        <button class="pal-item ${selectedAnswers[item.id] ? 'answered' : ''} ${idx === currentQIndex ? 'current' : ''}"
+          onclick="currentQIndex=${idx};document.getElementById('mobilePalettePane').classList.add('hidden');document.getElementById('mobileQuestionPane').classList.remove('hidden');renderQuestion()">${item.questionNumber}</button>`).join('');
+    }
+
+    async function selectAnswer(qId, letter) {
+      selectedAnswers[qId] = letter;
+      localStorage.setItem('toeic_draft_' + currentAttempt.attemptId, JSON.stringify(selectedAnswers));
+      renderQuestion();
+      try {
+        await apiFetch('/api/services/app/ExamAttempt/SaveAnswer', {
+          method: 'POST', body: JSON.stringify({ attemptId: currentAttempt.attemptId, questionId: qId, selectedAnswer: letter })
+        });
+      } catch (e) { /* silent autosave */ }
+    }
+
+    async function saveCurrentAnswer() {
+      const q = currentAttempt.questions[currentQIndex];
+      const letter = selectedAnswers[q.id];
+      if (!letter) return toast('Vui lòng chọn một đáp án trước khi lưu.');
+      localStorage.setItem('toeic_draft_' + currentAttempt.attemptId, JSON.stringify(selectedAnswers));
+      try {
+        await apiFetch('/api/services/app/ExamAttempt/SaveAnswer', {
+          method: 'POST', body: JSON.stringify({ attemptId: currentAttempt.attemptId, questionId: q.id, selectedAnswer: letter })
+        });
+        renderQuestion();
+        toast(`Đã lưu câu ${q.questionNumber}: đáp án ${letter}`);
+      } catch (e) { toast(e.message); }
+    }
+
+    async function clearCurrentAnswer() {
+      const q = currentAttempt.questions[currentQIndex];
+      delete selectedAnswers[q.id];
+      renderQuestion();
+      try {
+        await apiFetch('/api/services/app/ExamAttempt/SaveAnswer', {
+          method: 'POST', body: JSON.stringify({ attemptId: currentAttempt.attemptId, questionId: q.id, selectedAnswer: null })
+        });
+      } catch (e) { /* silent */ }
+    }
+
+    function moveQ(delta) {
+      const next = currentQIndex + delta;
+      if (next >= 0 && next < currentAttempt.questions.length) { currentQIndex = next; renderQuestion(); }
+    }
+
+    async function submitExam() {
+      clearInterval(timerInterval);
+      const spent = ((currentAttempt.durationMinutes || 75) * 60) - remainingSec;
+      const answers = Object.entries(selectedAnswers).map(([k, v]) => ({ questionId: parseInt(k), selectedAnswer: v }));
+      try {
+        const res = await apiFetch('/api/services/app/ExamAttempt/SubmitAttempt', {
+          method: 'POST',
+          body: JSON.stringify({ attemptId: currentAttempt.attemptId, timeSpentSeconds: Math.max(1, spent), answers })
+        });
+        document.getElementById('takingBox').classList.add('hidden');
+        document.getElementById('resultBox').classList.remove('hidden');
+        const skipped = res.totalQuestions - Object.keys(selectedAnswers).length;
+        const wrong = res.totalQuestions - res.totalCorrectCount - skipped;
+        document.getElementById('resScore').textContent = res.totalCorrectCount;
+        document.getElementById('resSubtitle').textContent = `${res.examTitle} · ${res.totalCorrectCount}/${res.totalQuestions} câu đúng · Điểm TOEIC: ${res.totalScore}`;
+        document.getElementById('resCorrect').textContent = res.totalCorrectCount;
+        document.getElementById('resWrong').textContent = Math.max(0, wrong);
+        document.getElementById('resSkipped').textContent = Math.max(0, skipped);
+        document.getElementById('reviewList').innerHTML = (res.answerReviews || []).map(r => `
+          <div style="border-bottom:1px solid var(--border);padding:12px 0;">
+            <strong>Câu ${r.questionNumber}</strong> · Bạn chọn: <b>${r.selectedAnswer || '(Bỏ qua)'}</b> · Đáp án đúng: <b style="color:var(--success)">${r.correctAnswer}</b>
+            ${r.explanation ? `<div style="color:var(--muted);font-size:13px;margin-top:4px;">💡 Gợi ý: ${r.explanation}</div>` : ''}
+          </div>`).join('');
+      } catch (e) { toast(e.message); }
+    }
+
+    function backToStudentList() {
+      document.getElementById('resultBox').classList.add('hidden');
+      document.getElementById('studentListBox').classList.remove('hidden');
+    }
+
+    if (token) enterApp();
+  </script>
+</body>
+</html>
